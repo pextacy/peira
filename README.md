@@ -2,6 +2,8 @@
 
 **Break it. Get paid.** A bounty for smart contracts on Stellar where nobody has to believe the hunter: the network runs the attack, checks the rule and pays, in one transaction.
 
+**Try it: [pextacy.github.io/peira/](https://pextacy.github.io/peira/)** Press **Break a vault now**. No wallet is needed.
+
 > **Testnet only, and not audited.** Every attack is public. Never post a contract that already holds real money.
 
 ## What it does
@@ -80,7 +82,7 @@ There are three kinds of rule: *no profit*, *solvent* (the contract holds at lea
 - **Records end.** The network archives a bounty about 90 days after it was opened. A seal or a notice in its last 30 days keeps it for 90 more. If testnet is reset, everything has to be deployed again.
 
 ## What is unfinished
-- There is no public website yet. A [two-minute demo video](docs/peira-demo.mp4), without sound, is in this repo.
+- The [two-minute demo video](docs/peira-demo.mp4) has no sound.
 - Wallets were tried with a stand-in for a browser extension, not with a real one.
 - No outside developer has tried Peira yet, so whether teams want it is still an open question.
 - The automated browser tests cover the first screen with a real payout, a level, the board, a trial, the phone layout, and a bounty from the opening to the payout. The automated tests run only in Chromium, not in Safari or Firefox.

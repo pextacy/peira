@@ -17,4 +17,8 @@ A reward taken back after a day of notice: https://stellar.expert/explorer/testn
 
 **What is unfinished.** Testnet only, no outside audit. A failed strike shows the attack, and a hostile contract can cause that on purpose. Real wallets have not been tried. The README has the full list.
 
-**Links to add (owner):** public repo, live app, and the video. Its file is `docs/peira-demo.mp4`: under two minutes, no sound.
+**Live app:** https://pextacy.github.io/peira/
+
+**Code:** https://github.com/pextacy/peira
+
+**Link to add (owner):** the video. Its file is `docs/peira-demo.mp4`: under two minutes, no sound.

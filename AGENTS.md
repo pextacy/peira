@@ -52,12 +52,15 @@ These need testnet, and also run in `app/`:
 - `npm run test:browser` tests the pages in a real browser, with one real payout. Before the first time, run `npx playwright install chromium`.
 - `npm run prove` checks the app's chain code with real transactions. `npm run prove:usdc` does it with a reward in USDC.
 
+## Publish the website
+https://pextacy.github.io/peira/ is on GitHub Pages. It changes only when somebody starts it: `gh workflow run site.yml`, or **Actions > Publish the site > Run workflow**.
+
 ## Deploy a new arena
 ```sh
 scripts/deploy.sh --new
 ```
 
-It takes about three minutes and replaces `deployments/testnet.json`. The old arena stays on the network. Rebuild the app afterwards, and update the IDs and links in README.md.
+It takes about three minutes and replaces `deployments/testnet.json`. The old arena stays on the network. Rebuild and publish the app afterwards, and update the IDs and links in README.md.
 
 ## Where things are
 | Folder | What |

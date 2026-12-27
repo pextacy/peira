@@ -36,7 +36,7 @@
 - [x] Browser tests, and a paid USDC reward on testnet
 - [x] A completed withdrawal on testnet, after the full day: [bounty 50](https://stellar.expert/explorer/testnet/tx/0598e69a04786f34ce410698a91386f0cc3001682f1b86e26340d4c77abbaae7)
 - [x] Fresh deployment; deployed code matches the source
-- [ ] Public repo and live link, after the owner's yes
+- [x] Public repo and live link, after the owner's yes: https://pextacy.github.io/peira/
 
 **Done when:** all tests pass against the code that is deployed.
 
