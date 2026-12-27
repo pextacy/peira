@@ -4,6 +4,7 @@
 mod deployed;
 mod hostile;
 mod opening;
+mod oz_vault;
 mod paying;
 mod records;
 mod rehearsing;

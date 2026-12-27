@@ -39,6 +39,8 @@ const seenBefore = seen.get()
 /** Bounties that the visitor doesn't want to see, on this device. */
 const hiddenOnes = kept<number[]>('hidden', [], { device: true })
 const asTable = kept('board:table', false, { device: true })
+/** Whether the tools beyond searching and ordering are shown. Few need them, so they begin closed. */
+const withMore = kept('board:more', false, { reload: true })
 
 async function readOlder(from: Loaded | null): Promise<Loaded> {
   const newest = from?.newest ?? (await getCount())
@@ -71,6 +73,7 @@ export default function Board() {
   const [following] = useKept(watched)
   const [hidden, setHidden] = useKept(hiddenOnes)
   const [table, setTable] = useKept(asTable)
+  const [more, setMore] = useKept(withMore)
   const [names] = useKept(addressNames)
   const { wallet } = useWallet()
   const mine = [throwaway('sponsor').address, ...(wallet ? [wallet.address] : [])]
@@ -96,6 +99,8 @@ export default function Board() {
 
   useEffect(() => {
     void load()
+    // A link can choose something that is out of sight otherwise.
+    if (narrows({ ...filter, q: '' })) setMore(true)
   }, [])
 
   async function refresh() {
@@ -136,7 +141,7 @@ export default function Board() {
       title="The board"
       lead="Contracts with a reward on them. Break the rule in a fresh copy of the contract, and the network pays you."
     >
-      {loaded && loaded.newest > 0 && <Filters filter={filter} onChange={setFilter} found={found} all={all.length} reading={readingOlder}
+      {loaded && loaded.newest > 0 && <Filters filter={filter} onChange={setFilter} found={found} all={all.length} reading={readingOlder} more={more} onMore={setMore}
         part={loaded.oldest > 1 ? `bounties ${loaded.newest} to ${loaded.oldest}` : undefined} />}
       <section className="stack">
         <h2 ref={heading} tabIndex={-1} className="target">
@@ -154,12 +159,16 @@ export default function Board() {
                 <Reward key={token} amount={sum} token={token} />
               ))}
             </span>
-            <Button quiet onClick={() => (window.location.hash = to.bounty(open[Math.floor(Math.random() * open.length)]!.id))}>
-              Pick one for me
-            </Button>
-            <Button quiet aria-pressed={table} onClick={() => setTable(!table)}>
-              As a table
-            </Button>
+            {more && (
+              <Button quiet onClick={() => (window.location.hash = to.bounty(open[Math.floor(Math.random() * open.length)]!.id))}>
+                Pick one for me
+              </Button>
+            )}
+            {(more || table) && (
+              <Button quiet aria-pressed={table} onClick={() => setTable(!table)}>
+                As a table
+              </Button>
+            )}
           </div>
         )}
         {(away > 0 || filter.hidden) && (
@@ -176,6 +185,7 @@ export default function Board() {
             {open.map((bounty) => (
               <OpenBounty key={bounty.id} bounty={bounty} isNew={seenBefore > 0 && bounty.id > seenBefore}
                 mine={mine}
+                tools={more}
                 hidden={hidden.includes(bounty.id)}
                 onHide={() => setHidden((now) => (now.includes(bounty.id) ? now.filter((n) => n !== bounty.id) : [...now, bounty.id]))}
               />

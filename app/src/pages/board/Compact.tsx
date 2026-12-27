@@ -1,4 +1,4 @@
-import { type Bounty, exampleOf, tokenSymbol } from '../../chain'
+import { type Bounty, titleOf, tokenSymbol } from '../../chain'
 import { to } from '../../router'
 import { ruleName, Reward, short } from '../../ui'
 import { Marks } from './Marks'
@@ -28,7 +28,7 @@ export function Compact({ bounties, mine }: { bounties: Bounty[]; mine: readonly
               </td>
               <td>{ruleName(bounty.offer.rule)}</td>
               <td>{bounty.attempts}</td>
-              <td>{exampleOf(bounty.offer.target)?.title ?? short(bounty.offer.target)}</td>
+              <td>{titleOf(bounty.offer.target) ?? short(bounty.offer.target)}</td>
               <td>
                 <Marks bounty={bounty} mine={mine} />
               </td>

@@ -15,3 +15,5 @@ test-results/
 playwright-report/
 # An older cut of the demo video
 docs/peira-demo-draft.mp4
+# The owner's own plans
+docs/internal/

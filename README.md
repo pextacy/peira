@@ -56,6 +56,8 @@ Each example had a bounty of 50 test XLM:
 | Level 3, the staking pool | own check | [6b34bc30](https://stellar.expert/explorer/testnet/tx/6b34bc305e709cf84ef2e2c94a7af4420d268e145d88348685e4bd6427f21673) | [ad2f6b7c](https://stellar.expert/explorer/testnet/tx/ad2f6b7c9f2a3d6002fd6a118a9b9318207c6a959cc309ac94e2829aba4841bc) | [8046e88e](https://stellar.expert/explorer/testnet/tx/8046e88e0b35f2d4742db80db6c0c751deffd7f54319d06ff72d6be7fe5ad55e) |
 | The vault, repaired | no profit | [ef39c2e3](https://stellar.expert/explorer/testnet/tx/ef39c2e3cccbcff982479599c35a09f93d6cd2d1be6509b39fdda4f9914b7af4) | | the attack that broke the first vault fails here |
 
+**A contract that wasn't written for Peira:** [bounty 125](https://pextacy.github.io/peira/#/bounty/125) offers 50 test XLM for breaking the vault of OpenZeppelin's Stellar library 0.8.0 ([opened here](https://stellar.expert/explorer/testnet/tx/4d7b8c7f4397f63e7fca482940208ea2ab5531cbe0698ecf811901ac592d0fba)). The rule is *no profit*. The logic is the library's; [our version](examples/oz-vault/src/lib.rs) only fixes the name and the symbol in the constructor. No bug is planted. OpenZeppelin has no connection with Peira: it hasn't made, checked or endorsed this.
+
 A reward of 5 testnet USDC was [paid too](https://stellar.expert/explorer/testnet/tx/a34b533baeb8bfb0866ba09c37acc17679069e1d1e68d3230109a99719ccfd52).
 
 A sponsor has also taken a reward back: 1 XLM, [announced on 24 December](https://stellar.expert/explorer/testnet/tx/a66a724cd9a165de95b78094ea1d6170445777986bc9a2dfc36efda72136273e) and [withdrawn a day later](https://stellar.expert/explorer/testnet/tx/0598e69a04786f34ce410698a91386f0cc3001682f1b86e26340d4c77abbaae7).
@@ -70,7 +72,7 @@ A sponsor has also taken a reward back: 1 XLM, [announced on 24 December](https:
 
 There are three kinds of rule: *no profit*, *solvent* (the contract holds at least what it says it owes), and *own check* (a small contract by the sponsor that says yes or no). Peira has no admin, no fee, no token, and no upgrade. Details: [docs/DOCS.md](docs/DOCS.md).
 
-**Related work.** Paying for a proven break is not a new idea: see [OpenZeppelin's Bounty contract](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v1.12.0/contracts/Bounty.sol) and [HoneyPause](https://github.com/merklejerk/honeypause) on Ethereum, and [code4ai](https://github.com/immanueljanis/code4ai-arena) on Hedera. [docs/PLAN.md](docs/PLAN.md) compares them.
+**Related work.** Paying for a proven break is not a new idea: see [OpenZeppelin's Bounty contract](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v1.12.0/contracts/Bounty.sol) and [HoneyPause](https://github.com/merklejerk/honeypause) on Ethereum, and [code4ai](https://github.com/immanueljanis/code4ai-arena) on Hedera. [docs/DOCS.md](docs/DOCS.md#12-related-work) compares them.
 
 ## Limits
 - **Only the rule counts.** A bug that doesn't break the stated rule isn't paid.
@@ -78,7 +80,7 @@ There are three kinds of rule: *no profit*, *solvent* (the contract holds at lea
 - **A failed strike shows the attack too.** Then others can seal and send it. A hostile contract can fail on purpose to bring this about, so read the code before you hunt.
 - **One moment in time.** Bugs that need days to pass can't be shown.
 - **One contract, one transaction.** The contract has to work alone, and an attack has at most 12 steps.
-- **Simple values only.** Peira can fill in the addresses of a trial, amounts (i128) and numbers (u32). A contract whose constructor needs anything else can't be posted, and a function that needs anything else can't be a step. The play coin can only be transferred; it has no allowances.
+- **Simple values only.** Peira can fill in the addresses of a trial, amounts (i128) and numbers (u32). A function that needs anything else can't be a step, and a contract whose constructor needs anything else needs a thin version for the trial, with those values fixed in the code. [examples/oz-vault](examples/oz-vault/src/lib.rs) does this for OpenZeppelin's vault: only the constructor is ours. The play coin can only be transferred; it has no allowances.
 - **Records end.** The network archives a bounty about 90 days after it was opened. A seal or a notice in its last 30 days keeps it for 90 more. If testnet is reset, everything has to be deployed again.
 
 ## What is unfinished
@@ -91,10 +93,9 @@ There are three kinds of rule: *no profit*, *solvent* (the contract holds at lea
 ## Work done for the hackathon
 Peira was made for Stellar Hacks: Full Orbit. All work on it dates from 24 December 2026 on:
 - the first try on testnet, with a [paid attack](https://stellar.expert/explorer/testnet/tx/b38976d6f87cbbc0813ce1b659271c669dbd092cc5b3bedcfb75757e6339ed40) by an early version
-- the arena with its actor and coin, five example contracts and one checker
+- the arena with its actor and coin, five example contracts, one checker, and OpenZeppelin's vault made ready for a trial
 - the app
-- the deploy and demo scripts, 50 contract tests, 76 app tests and 107 browser tests
-- [170 additions to the app](docs/FEATURES.md): 85 on 26 December and 85 on 27 December
+- the deploy and demo scripts, 52 contract tests, 76 app tests and 107 browser tests
 
 ## License
 [MIT](LICENSE). The font, Commissioner, has [its own open licence](app/src/ui/fonts/LICENSE).

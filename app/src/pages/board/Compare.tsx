@@ -1,4 +1,4 @@
-import { type Bounty, exampleOf, tokenSymbol } from '../../chain'
+import { type Bounty, titleOf, tokenSymbol } from '../../chain'
 import { to } from '../../router'
 import { Button, coins, Reward, ruleText, short, StepList } from '../../ui'
 import { kept, useKept } from '../shared/kept'
@@ -51,7 +51,7 @@ export function Compare({ all }: { all: Bounty[] }) {
                 [
                   ['Reward', ({ offer }) => <Reward amount={offer.reward} token={tokenSymbol(offer.token)} />],
                   ['Rule', ({ offer }) => ruleText(offer.rule)],
-                  ['Contract', ({ offer }) => exampleOf(offer.target)?.title ?? short(offer.target)],
+                  ['Contract', ({ offer }) => titleOf(offer.target) ?? short(offer.target)],
                   ['Attempts', ({ attempts }) => attemptsText(attempts)],
                   ['Starting coins', ({ offer }) => coins(offer.purse)],
                   ['The victim', ({ offer }) => (offer.setup.length ? <StepList steps={offer.setup} /> : 'Does nothing')],

@@ -1,4 +1,4 @@
-// The pure parts of additions 86 to 170 in docs/FEATURES.md. Run `stellar contract build` first: one test reads built contracts, and is skipped without them.
+// The pure parts of the features added last. Run `stellar contract build` first: one test reads built contracts, and is skipped without them.
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";

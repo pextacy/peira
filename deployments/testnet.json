@@ -65,5 +65,13 @@
       "bounty": 9,
       "open_tx": "8e12c74c0616d58ed7500b7f1b702763626dc6ea76761465f31458c66ccd22a2"
     }
+  },
+  "real": {
+    "oz_vault": {
+      "title": "OpenZeppelin's vault, with a fixed name",
+      "wasm": "88926910568152c416946bd4e866ae02a661b8d6d839fccf41d2bb56cd0b1e13",
+      "bounty": 125,
+      "open_tx": "4d7b8c7f4397f63e7fca482940208ea2ab5531cbe0698ecf811901ac592d0fba"
+    }
   }
 }

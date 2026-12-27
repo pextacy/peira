@@ -1,4 +1,4 @@
-// Additions 86 to 170 of docs/FEATURES.md, with their numbers. Everything here reads the live testnet;
+// The numbers in the names go on from those in features.spec.ts. Everything here reads the live testnet;
 // only the last test sends transactions.
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
@@ -210,6 +210,7 @@ test.describe('without test money', () => {
     await page.goto('./#/board')
     const row = page.locator('.board-row').filter({ has: page.getByRole('link', { name: `Bounty ${id}`, exact: true }) })
     await expect(row).toContainText('Stuck · With your notes')
+    await page.getByText('More choices').click()
     await page.getByLabel('Without your own').check()
     await expect(page).toHaveURL(/others=1/)
     await page.getByLabel('Without your own').uncheck()
@@ -267,6 +268,7 @@ test.describe('without test money', () => {
     // A bounty with more than one attempt, from the network itself.
     await page.goto('./#/board')
     await expect(page.locator('.board-closed li').first()).toBeVisible()
+    await page.getByText('More choices').click()
     const file = await (async () => {
       await page.getByText('Share or save this list').click()
       return saved(page, () => button(page, 'Save as JSON').click())

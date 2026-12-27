@@ -66,10 +66,10 @@ It takes about three minutes and replaces `deployments/testnet.json`. The old ar
 | Folder | What |
 |---|---|
 | `contracts/` | the arena, and the actor and coin it uses in a trial |
-| `examples/` | the vault, three levels, the repaired vault, a checker, and `scenes.json` with their scenes and attacks |
+| `examples/` | the vault, three levels, the repaired vault, a checker, and `scenes.json` with their scenes and attacks. `oz-vault/` is OpenZeppelin's vault, made ready for a trial |
 | `app/` | the website: Vite, React, TypeScript, no server |
 | `scripts/` | deploy, demo, and `withdraw-proof.mjs`: a withdrawal on testnet, in two runs a day apart |
-| `docs/` | requirements, technical notes, plan, demo video |
+| `docs/` | technical notes, working rules, demo video |
 
 ## Rules for changes
-Read `docs/CLAUDE.md` first. In short: testnet only, no secrets in the repo, no feature that isn't in `docs/PRD.md`, plain English, and no commit or push without the owner's yes.
+Read `docs/CLAUDE.md` first. In short: testnet only, no secrets in the repo, plain English, and no commit or push without the owner's yes.

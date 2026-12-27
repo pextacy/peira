@@ -19,21 +19,26 @@ pub fn wasm(name: &str) -> std::vec::Vec<u8> {
     std::fs::read(&path).unwrap_or_else(|_| panic!("{path} is missing. Run `stellar contract build --locked` first."))
 }
 
-/// Builds tests/hostile once, with the Stellar CLI.
+/// Builds a contract that has a workspace of its own, with the Stellar CLI.
+fn build(manifest: &str, out: &str, name: &str) -> std::vec::Vec<u8> {
+    let own = Path::new(ROOT).join(".tools/stellar");
+    let out = Path::new(ROOT).join("target").join(out);
+    let built = Command::new(if own.exists() { own.as_path() } else { Path::new("stellar") })
+        .args(["contract", "build", "--locked", "--manifest-path"])
+        .arg(Path::new(ROOT).join(manifest))
+        .env("CARGO_TARGET_DIR", &out)
+        .output()
+        .expect("the Stellar CLI is missing");
+    assert!(built.status.success(), "{manifest} didn't build: {}", String::from_utf8_lossy(&built.stderr));
+    std::fs::read(out.join(format!("wasm32v1-none/release/{name}.wasm"))).unwrap()
+}
 fn hostile_wasm() -> &'static [u8] {
     static WASM: OnceLock<std::vec::Vec<u8>> = OnceLock::new();
-    WASM.get_or_init(|| {
-        let own = Path::new(ROOT).join(".tools/stellar");
-        let out = Path::new(ROOT).join("target/hostile");
-        let built = Command::new(if own.exists() { own.as_path() } else { Path::new("stellar") })
-            .args(["contract", "build", "--locked", "--manifest-path"])
-            .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/hostile/Cargo.toml"))
-            .env("CARGO_TARGET_DIR", &out)
-            .output()
-            .expect("the Stellar CLI is missing");
-        assert!(built.status.success(), "tests/hostile didn't build: {}", String::from_utf8_lossy(&built.stderr));
-        std::fs::read(out.join("wasm32v1-none/release/hostile.wasm")).unwrap()
-    })
+    WASM.get_or_init(|| build("contracts/arena/tests/hostile/Cargo.toml", "hostile", "hostile"))
+}
+fn oz_vault_wasm() -> &'static [u8] {
+    static WASM: OnceLock<std::vec::Vec<u8>> = OnceLock::new();
+    WASM.get_or_init(|| build("examples/oz-vault/Cargo.toml", "oz", "oz_vault"))
 }
 
 /// Where `Outside` lives. The hostile contract has the same address built in.
@@ -121,6 +126,9 @@ impl World {
     }
     pub fn upload_hostile(&self) -> BytesN<32> {
         upload(&self.env, hostile_wasm())
+    }
+    pub fn upload_oz_vault(&self) -> BytesN<32> {
+        upload(&self.env, oz_vault_wasm())
     }
     /// Changes something in `Outside`.
     pub fn tell(&self, key: &str, value: &impl IntoVal<Env, Val>) {

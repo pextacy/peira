@@ -1,5 +1,5 @@
 // Counting what happened in the arena. No React here.
-import { exampleOf } from '../../chain/examples.ts'
+import { titleOf } from '../../chain/examples.ts'
 import type { ArenaEvent } from '../../chain/network.ts'
 import type { Bounty } from '../../chain/types.ts'
 import { ruleName } from '../../ui/words.ts'
@@ -45,6 +45,6 @@ function group(bounties: readonly Bounty[], key: (bounty: Bounty) => string): Ma
 const largest = (groups: Iterable<Group>) => [...groups].sort((a, b) => b.bounties - a.bounties || a.name.localeCompare(b.name))
 
 export const byContract = (bounties: readonly Bounty[]) =>
-  largest(group(bounties, ({ offer }) => offer.target).values()).map((one) => ({ ...one, hash: one.name, name: exampleOf(one.name)?.title ?? one.name.slice(0, 8) }))
+  largest(group(bounties, ({ offer }) => offer.target).values()).map((one) => ({ ...one, hash: one.name, name: titleOf(one.name) ?? one.name.slice(0, 8) }))
 
 export const byRule = (bounties: readonly Bounty[]) => largest(group(bounties, ({ offer }) => ruleName(offer.rule)).values())

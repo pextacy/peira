@@ -1,6 +1,6 @@
 // Which bounties the board shows, and in which order. The choice lives in the address. No React here.
 import { parseAmount, tokenSymbol } from '../../chain/config.ts'
-import { exampleOf } from '../../chain/examples.ts'
+import { exampleOf, titleOf } from '../../chain/examples.ts'
 import { plainAmount } from '../../chain/terms.ts'
 import type { Bounty } from '../../chain/types.ts'
 import { units } from '../../ui/format.ts'
@@ -87,7 +87,7 @@ function fits(bounty: Bounty, filter: Filter, { watched, hidden, accounts, names
   const min = parseAmount(filter.min)
   const example = exampleOf(offer.target)
   const q = filter.q.trim().toLowerCase().replace(/^#/, '')
-  const words = [offer.sponsor, names?.[offer.sponsor] ?? '', offer.target, example?.title ?? ''].map((word) => word.toLowerCase())
+  const words = [offer.sponsor, names?.[offer.sponsor] ?? '', offer.target, titleOf(offer.target) ?? ''].map((word) => word.toLowerCase())
   if (typeof offer.rule === 'object') words.push('Solvent' in offer.rule ? offer.rule.Solvent[0].toLowerCase() : offer.rule.Check)
   return (
     (!q || String(id) === q || (!/^\d{1,9}$/.test(q) && words.some((word) => word.includes(q)))) &&

@@ -1,0 +1,14 @@
+{
+  "title": "OpenZeppelin's vault, with a fixed name",
+  "description": "People deposit coins and get shares of the vault, which they can send, lend out or trade back for coins. The logic is OpenZeppelin's Stellar library 0.8.0. No bug is planted.",
+  "ctor": ["Coin"],
+  "setup": [{ "func": "deposit", "args": [{ "Amount": "1000" }, "Victim", "Victim", "Victim"], "spend": "1000" }],
+  "purse": "1000",
+  "rule": "NoProfit",
+  "honest": [
+    { "func": "deposit", "args": [{ "Amount": "1000" }, "Hunter", "Hunter", "Hunter"], "spend": "1000" },
+    { "func": "transfer", "args": ["Hunter", "Hunter", { "Amount": "1000" }], "spend": "0" },
+    { "func": "withdraw", "args": [{ "Amount": "400" }, "Hunter", "Hunter", "Hunter"], "spend": "0" },
+    { "func": "redeem", "args": [{ "Amount": "600" }, "Hunter", "Hunter", "Hunter"], "spend": "0" }
+  ]
+}

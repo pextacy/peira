@@ -28,7 +28,7 @@ pub fn read_steps(w: &World, list: &Value) -> Vec<Step> {
     Vec::from_iter(&w.env, list.as_array().unwrap().iter().map(read))
 }
 
-fn read_offer(w: &World, scene: &Value) -> Offer {
+pub fn read_offer(w: &World, scene: &Value) -> Offer {
     let rule = &scene["rule"];
     Offer {
         target: w.upload(scene["crate"].as_str().unwrap()),

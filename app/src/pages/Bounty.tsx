@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArenaError, exampleOf, getBounty, tokenSymbol } from '../chain'
+import { ArenaError, exampleOf, getBounty, titleOf, tokenSymbol } from '../chain'
 import { to } from '../router'
 import { Button, ButtonLink, date, Notice, Page, Spinner, units } from '../ui'
 import { ClosedCard, ClosedNow, PaidCard } from './bounty/Closed'
@@ -51,6 +51,7 @@ export default function Bounty({ id }: { id: number }) {
 
   const { offer, status, leavesAt } = bounty
   const example = exampleOf(offer.target)
+  const title = titleOf(offer.target)
   const open = status === 'Open' && !paid
   if (open) wasOpen.current = true
   // The reload after a payout can fail or come too early.
@@ -61,7 +62,7 @@ export default function Bounty({ id }: { id: number }) {
 
   return (
     <Page
-      title={`Bounty ${id}${example ? `: ${example.title}` : ''}`}
+      title={`Bounty ${id}${title ? `: ${title}` : ''}`}
       lead={lead.join(' ')}
     >
       <Moves id={id} />

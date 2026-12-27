@@ -177,6 +177,7 @@ test.describe('on a phone', () => {
     })
     expect(await width()).toBeLessThanOrEqual(320)
     await page.goto('./#/board')
+    await page.getByText('More choices').click()
     await page.getByText('Your saved views').click()
     await expect(page.getByText('open_solvent_bounties_above_50_XLM')).toBeVisible()
     expect(await width()).toBeLessThanOrEqual(320)
@@ -200,6 +201,7 @@ test('33: the keyboard keeps its place when a pressed button disappears', async 
 
   await page.goto('./#/board')
   await expect(page.getByText(/^This covers all \d+ bounties ever opened\./)).toBeVisible()
+  await page.getByText('More choices').click()
   const next = await page.locator('.board-row').nth(1).getByRole('heading').getByRole('link').innerText()
   await page.locator('.board-row').first().getByRole('button', { name: /^Hide bounty/ }).press('Enter')
   await expect.poll(place).toBe(next)

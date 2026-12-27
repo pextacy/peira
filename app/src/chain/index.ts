@@ -8,7 +8,7 @@ export {
   announce, balanceOf, getBounty, getCount, getTrial, getWasm, keptFor, listBounties, listTrials, open, readBounties, rehearse, uploadWasm, withdraw,
 } from "./client.ts";
 export { type ContractSpec, getSpec, readSpec } from "./spec.ts";
-export { type ExampleName, exampleOf, freshBounty, getExample, offerOf } from "./examples.ts";
+export { type ExampleName, exampleOf, freshBounty, getExample, offerOf, titleOf } from "./examples.ts";
 export {
   allSealed, forgetPaid, forgetSealed, prepareTryOut, type Resume, sealAttack, sealedAttacks, strikeSealed, TRY_REWARD, tryItNow, type TryOut,
 } from "./attack.ts";

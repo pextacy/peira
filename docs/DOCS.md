@@ -13,7 +13,8 @@ contracts/arena/     bounties, seals, trials, rules, payout; its tests, with a h
 contracts/actor/     a person inside a trial; does what the arena says
 contracts/coin/      play money for one trial
 examples/            vault, level1 to level3, fixed, checker; scenes.json describes them all
-scripts/             deploy.sh, demo.sh for the command line, withdraw-proof.mjs
+examples/oz-vault/   OpenZeppelin's vault, not written for Peira; a workspace of its own, for its SDK 28
+scripts/             deploy.sh, demo.sh for the command line, withdraw-proof.mjs, open-oz-vault.mjs
 deployments/         what is on testnet: arena, code hashes, example transactions
 app/src/chain/       everything that talks to Stellar
 app/src/builder/     builds steps from the contract's own function list
@@ -79,7 +80,7 @@ What remains. The first seven are also said in the app or the README:
 - **An unbroken bounty proves nothing** except that nobody has broken it here.
 - **No time travel.** A trial is one moment, so bugs that need days to pass can't be shown.
 - **One contract at a time.** The target must work alone, with the coin it is given.
-- **Simple values only.** Peira can fill in the addresses of a trial, amounts (i128) and numbers (u32). A contract whose constructor needs anything else can't be posted, and a function that needs anything else can't be a step. The play coin can only be transferred; it has no allowances.
+- **Simple values only.** Peira can fill in the addresses of a trial, amounts (i128) and numbers (u32). A function that needs anything else can't be a step. A contract whose constructor needs anything else has to be posted in a thin version with those values fixed, like `examples/oz-vault`. What is tested is then that version. The play coin can only be transferred; it has no allowances.
 - **Everything has to fit into one transaction.**
 - **A failed strike reveals the attack without a payout.** A target can fail on purpose, for example by asking another contract of the sponsor what to do. Then anybody who saw the attack can seal it and strike, the sponsor included.
 - **A sponsor can break their own bounty** with a flaw only they know, and so get the reward back without notice.
@@ -105,11 +106,30 @@ That leaves room for longer attacks and larger contracts.
 
 ## 10. Tests
 Commands are in [AGENTS.md](../AGENTS.md).
-- **Contracts:** 47 tests for the arena and 3 for the coin. They run the built wasm files on a simulated network. They cover each rule at its limit, unfair scenes, copied attacks, withdrawal during an attack, one payment only, and a target and a checker that misbehave on purpose. One of the 47 compares the build with the deployment and runs only on request.
+- **Contracts:** 49 tests for the arena and 3 for the coin. They run the built wasm files on a simulated network. They cover each rule at its limit, unfair scenes, copied attacks, withdrawal during an attack, one payment only, and a target and a checker that misbehave on purpose. Two of the 49 put OpenZeppelin's vault through a trial: it opens, honest steps run, and six usual tricks gain nothing. One compares the build with the deployment and runs only on request.
 - **App:** 76 tests, for the fingerprint, the approvals, reading amounts, what the app says when sending fails, files and links that come from outside, and the board's filters.
-- **In a browser:** `npm run test:browser` in `app/`. It opens the pages against live testnet, solves level 1 in a rehearsal, checks the width of a phone, and breaks a vault for a real payout. It also uses each of the 170 additions in [FEATURES.md](FEATURES.md), and takes one bounty from the opening over the notice to the payout.
+- **In a browser:** `npm run test:browser` in `app/`. It opens the pages against live testnet, solves level 1 in a rehearsal, checks the width of a phone, and breaks a vault for a real payout. It also uses the smaller tools of every page, and takes one bounty from the opening over the notice to the payout.
 - **On testnet:** `scripts/demo.sh`, and in `app/` `npm run prove` and `npm run prove:usdc`, which pays a reward in USDC. `node scripts/withdraw-proof.mjs` announces a withdrawal, and completes it when run again after a day. Both halves have run: [the withdrawal](https://stellar.expert/explorer/testnet/tx/0598e69a04786f34ce410698a91386f0cc3001682f1b86e26340d4c77abbaae7).
 - **By hand, not in the repo:** connections lost while something is being sent, and a stand-in for a wallet.
 
 ## 11. Look
 A touchstone and a crack. Dark stone, one bright line of gold where the rule breaks. The trial reads like a record: step, balance, step, balance, break. Nothing that belongs to one country, no hoods, no skulls, no green code rain.
+
+## 12. Related work
+From their READMEs, and OpenZeppelin's source, read on 24 December 2026. We did not see every project.
+
+| Project | Who decides that a bug is real |
+|---|---|
+| [BountyEscrow](https://github.com/bebek22-jpg/bounty-escrow-stellar), same hackathon | the sponsor; silence pays the hunter |
+| [Buruu](https://github.com/rebelchain/buruu) | GitHub Actions and a signed message |
+| [Validus](https://github.com/ola196/validus-protocol) | a zero-knowledge proof, then the maintainer's approval or a wait of 14 days |
+| [HoneyPause](https://github.com/merklejerk/honeypause), Ethereum | the project's own check, after running the exploit on the live contract and before undoing it. Pays in the same transaction |
+| [OpenZeppelin Bounty](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v1.12.0/contracts/Bounty.sol), Ethereum, 2017 | the contract's own check, on a fresh copy per hunter. Copy, attack and claim are separate steps, and the contract must inherit from `Target` |
+| [code4ai](https://github.com/immanueljanis/code4ai-arena), Hedera testnet | a hidden rule, on a fresh copy. A server makes the copy and replays the attack; the hunter stakes money |
+| [Sealed](https://github.com/edycutjong/sealed), NEAR testnet | a secure enclave that replays the attack on a stored snapshot |
+| [Antibody](https://github.com/Himess/antibody), NEAR testnet | a secure enclave that runs the attack again, against rules fixed before |
+| [GhostProof](https://github.com/daud9/ghostproof), Stellar testnet | people: the program and 2 of 3 auditors. The attack runs on a copy |
+| [Perihelion](https://github.com/nerain-prakas/Perihelion), Stellar testnet | the contract, which replays the attack and pays in one transaction. For claims about trading strategies, not for contract code |
+| **Peira** | **the network, against a fresh copy, in the transaction that pays** |
+
+The idea is not new. We found no project on Stellar that does the same for contract code, but we did not see every entry.

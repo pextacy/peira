@@ -16,6 +16,13 @@ export function getExample(name: ExampleName): Example {
 export const exampleOf = (wasmHash: string): Example | undefined =>
   examples.find(({ crate }) => (deployment.wasm as Record<string, string>)[crate] === wasmHash);
 
+/** Contracts that weren't written for Peira, and for which `scripts/open-oz-vault.mjs` opened a bounty. */
+const real: Record<string, { title: string; wasm: string }> = (deployment as { real?: Record<string, { title: string; wasm: string }> }).real ?? {};
+
+/** What this code is called, if it is known here. */
+export const titleOf = (wasmHash: string): string | undefined =>
+  exampleOf(wasmHash)?.title ?? Object.values(real).find(({ wasm }) => wasm === wasmHash)?.title.replaceAll("'", "’");
+
 /** The bounty of this example that was left open at deployment. Somebody may have broken it since. */
 export function freshBounty(name: ExampleName): number {
   return name === "fixed" ? deployment.examples.fixed.bounty : deployment.open[name].bounty;

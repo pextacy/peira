@@ -1,4 +1,4 @@
-// The numbers in the names are those of docs/FEATURES.md. Everything here reads the live testnet;
+// The numbers in the names are the order in which the features were added. Everything here reads the live testnet;
 // only the last test sends transactions.
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
@@ -112,6 +112,7 @@ test.describe('without test money', () => {
     await button(page, 'Show all again').click()
     await expect(total).toHaveCount(0)
 
+    await page.getByText('More choices').click()
     await page.getByLabel('Rule').selectOption('Solvent')
     await expect(page.locator('.board-open').getByText(/^Rule: The attacker must not/)).toHaveCount(0)
     await expect(page).toHaveURL(/#\/board\?rule=Solvent$/)
@@ -144,6 +145,7 @@ test.describe('without test money', () => {
     await button(page, 'Watch bounty 2').click()
     await page.goto('./#/board')
     await expect(page.getByText('New since your last visit').first()).toBeVisible()
+    await page.getByText('More choices').click()
     await page.getByLabel('Only watched').check()
     await expect(page.getByText(/^1 of \d+ fit$/)).toBeVisible()
     await page.reload()
@@ -155,6 +157,7 @@ test.describe('without test money', () => {
 
   test('22, 23, 24: the list as a file, and read again', async ({ page }) => {
     await page.goto('./#/board?q=1')
+    await page.getByText('More choices').click()
     await page.getByText('Share or save this list').click()
     const csv = await saved(page, () => button(page, 'Save as CSV').click())
     expect(csv.name).toBe('peira-bounties.csv')
