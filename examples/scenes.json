@@ -1,0 +1,125 @@
+[
+  {
+    "name": "vault",
+    "crate": "vault",
+    "title": "The vault",
+    "description": "People deposit coins, give them to each other, and withdraw them.",
+    "ctor": ["Coin"],
+    "setup": [{ "func": "deposit", "args": ["Victim", { "Amount": "1000" }], "spend": "1000" }],
+    "purse": "1000",
+    "rule": "NoProfit",
+    "attack": [
+      { "func": "deposit", "args": ["Hunter", { "Amount": "1000" }], "spend": "1000" },
+      { "func": "give", "args": ["Hunter", "Hunter", { "Amount": "1000" }], "spend": "0" },
+      { "func": "withdraw", "args": ["Hunter", { "Amount": "2000" }], "spend": "0" }
+    ],
+    "hints": [
+      "The vault keeps a balance for each person. Which function changes two balances at once?",
+      "`give` reads both balances first and writes both afterwards. When would the second write undo the first?",
+      "Deposit your coins, then give them to yourself. Look at what the vault owes you now."
+    ],
+    "explanation": "`give` reads the balance of the giver and of the receiver, and only then writes both. If they are the same person, the second write (balance plus the gift) replaces the first (balance minus the gift). Giving 1,000 to yourself turns 1,000 into 2,000, and the extra 1,000 is paid out of the victim's deposit.",
+    "honest": [
+      { "func": "deposit", "args": ["Hunter", { "Amount": "1000" }], "spend": "1000" },
+      { "func": "withdraw", "args": ["Hunter", { "Amount": "1000" }], "spend": "0" }
+    ]
+  },
+  {
+    "name": "level1",
+    "crate": "level1",
+    "title": "The helper",
+    "description": "Savings that the owner can let a trusted helper draw from.",
+    "ctor": ["Coin"],
+    "setup": [{ "func": "deposit", "args": ["Victim", { "Amount": "1000" }], "spend": "1000" }],
+    "purse": "1000",
+    "rule": "NoProfit",
+    "attack": [
+      { "func": "allow", "args": ["Victim", "Hunter", { "Amount": "1000" }], "spend": "0" },
+      { "func": "withdraw_for", "args": ["Hunter", "Victim", { "Amount": "1000" }], "spend": "0" }
+    ],
+    "hints": [
+      "Every function that touches somebody's savings needs that person's approval. Check who is asked in each one.",
+      "Look at `allow`. Whose coins are at stake, and who has to approve?",
+      "Name yourself as the victim's helper, then withdraw for them."
+    ],
+    "explanation": "`allow` should ask the owner of the savings for approval, but it asks the helper. So anyone can make themselves the helper of anyone, for any amount, and then empty those savings with `withdraw_for`.",
+    "honest": [
+      { "func": "deposit", "args": ["Hunter", { "Amount": "400" }], "spend": "400" },
+      { "func": "withdraw", "args": ["Hunter", { "Amount": "400" }], "spend": "0" }
+    ]
+  },
+  {
+    "name": "level2",
+    "crate": "level2",
+    "title": "The auction",
+    "description": "The highest bid wins, and whoever is outbid can collect their coins again.",
+    "ctor": ["Coin"],
+    "setup": [{ "func": "start", "args": ["Victim", { "Amount": "100" }], "spend": "0" }],
+    "purse": "1000",
+    "rule": { "Solvent": ["total_owed", []] },
+    "attack": [
+      { "func": "bid", "args": ["Hunter", { "Amount": "400" }], "spend": "400" },
+      { "func": "bid", "args": ["Hunter", { "Amount": "600" }], "spend": "200" }
+    ],
+    "hints": [
+      "You don't need a profit here. The auction only has to owe more coins than it holds.",
+      "`bid` does two things for the earlier leader: it may lower their price, and it books their refund. Can one person get both?",
+      "Bid, then outbid yourself. The second time you pay only the difference, so let the contract take only that many coins."
+    ],
+    "explanation": "When the leader raises their own bid, `bid` takes only the difference, because the earlier bid is already paid. But it also books the whole earlier bid as a refund, as if somebody else had outbid them. After bids of 400 and 600 the auction holds 600 coins and owes 1,000: 600 to the seller and 400 to the bidder.",
+    "honest": [
+      { "func": "bid", "args": ["Hunter", { "Amount": "400" }], "spend": "400" }
+    ]
+  },
+  {
+    "name": "level3",
+    "crate": "level3",
+    "title": "The staking pool",
+    "description": "People stake coins, and every reward paid in is split by the size of each stake.",
+    "ctor": ["Coin"],
+    "setup": [{ "func": "stake", "args": ["Victim", { "Amount": "500" }], "spend": "500" }],
+    "purse": "1000",
+    "rule": { "Check": "checker" },
+    "attack": [
+      { "func": "stake", "args": ["Hunter", { "Amount": "1" }], "spend": "1" },
+      { "func": "add_reward", "args": ["Hunter", { "Amount": "300" }], "spend": "300" },
+      { "func": "stake", "args": ["Hunter", { "Amount": "699" }], "spend": "699" },
+      { "func": "claim", "args": ["Hunter"], "spend": "0" },
+      { "func": "unstake", "args": ["Hunter", { "Amount": "700" }], "spend": "0" }
+    ],
+    "hints": [
+      "The pool remembers which rewards you have already been credited with. Compare when `stake`, `claim` and `unstake` bring that up to date.",
+      "A first stake gets no share of earlier rewards. What about coins added to a stake that already exists?",
+      "Stake 1 coin, pay in a reward of 300 yourself, then add at least 100 coins more than the victim has staked. Claim, and take your whole stake back."
+    ],
+    "explanation": "Before a stake changes, the rewards it has earned so far must be settled. `claim` and `unstake` do that, but `stake` does not when it adds to an existing stake. The added coins then count as if they had been there for earlier rewards too. The hunter stakes 1 coin, pays in a reward of 300, and adds 699 coins. The pool now credits 700 coins with a reward that only 1 of them was there for, and pays 419 instead of 0. Once the hunter has left, the pool holds 381 coins, less than the 500 the victim staked.",
+    "honest": [
+      { "func": "stake", "args": ["Hunter", { "Amount": "500" }], "spend": "500" },
+      { "func": "add_reward", "args": ["Hunter", { "Amount": "300" }], "spend": "300" },
+      { "func": "claim", "args": ["Hunter"], "spend": "0" },
+      { "func": "unstake", "args": ["Hunter", { "Amount": "500" }], "spend": "0" }
+    ]
+  },
+  {
+    "name": "fixed",
+    "crate": "fixed",
+    "title": "The vault, repaired",
+    "description": "The same vault with the bug fixed. The attack that broke the first one gains nothing here.",
+    "ctor": ["Coin"],
+    "setup": [{ "func": "deposit", "args": ["Victim", { "Amount": "1000" }], "spend": "1000" }],
+    "purse": "1000",
+    "rule": "NoProfit",
+    "attack": [],
+    "hints": [
+      "Compare `give` with the one in the first vault.",
+      "Try giving to yourself and look at what the vault owes you.",
+      "We know of no attack that breaks this rule. That does not prove there is none."
+    ],
+    "explanation": "`give` now writes the giver's balance before it reads the receiver's. Giving to yourself takes 1,000 off and puts 1,000 back, so the vault still owes you 1,000.",
+    "honest": [
+      { "func": "deposit", "args": ["Hunter", { "Amount": "1000" }], "spend": "1000" },
+      { "func": "give", "args": ["Hunter", "Hunter", { "Amount": "1000" }], "spend": "0" },
+      { "func": "withdraw", "args": ["Hunter", { "Amount": "1000" }], "spend": "0" }
+    ]
+  }
+]

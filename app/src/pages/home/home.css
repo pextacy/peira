@@ -1,0 +1,23 @@
+.home-paid {
+  font-size: clamp(1.7rem, 1.3rem + 1.8vw, 2.5rem);
+}
+.home-paid strong {
+  font-weight: inherit;
+  color: var(--gold);
+}
+.home-next {
+  margin-top: 1rem;
+}
+.home-warning {
+  max-width: 44rem;
+}
+
+.home-changed .gone {
+  color: var(--rust);
+}
+.home-changed .new {
+  font-weight: 650;
+}
+.home-changed .same {
+  color: var(--dust);
+}

@@ -1,0 +1,11 @@
+{
+  "id": 7,
+  "hunter": "GAEQSCIJBEEQSCIJBEEQSCIJBEEQSCIJBEEQSCIJBEEQSCIJBEEQSH7S",
+  "salt_byte": 171,
+  "steps": [
+    { "func": "every_name", "args": ["Victim", "Hunter", "Target", "Coin"], "spend": "0" },
+    { "func": "every_size", "args": [{ "Amount": "-1" }, { "Amount": "170141183460469231731687303715884105727" }, { "Number": 4294967295 }], "spend": "18446744073709551616" },
+    { "func": "nothing", "args": [], "spend": "1000" }
+  ],
+  "fingerprint": "91310d27b878a6a30245fc464955f7112b5429f0787cc3ab6618be4384509387"
+}

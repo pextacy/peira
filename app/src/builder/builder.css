@@ -1,0 +1,96 @@
+.builder,
+.builder-add,
+.builder-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.builder-add {
+  gap: 0.6rem;
+}
+.builder-steps,
+.builder-funcs,
+.builder-unusable ul {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.builder-steps > li + li {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--edge);
+}
+.builder-steps .button {
+  min-width: 2.75rem;
+  padding-inline: 0.7rem;
+}
+.builder-steps .builder-editor .button {
+  padding-inline: 1.2rem;
+}
+.builder-funcs {
+  display: flex;
+  flex-wrap: wrap;
+}
+.builder-funcs .button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.builder-params {
+  font-weight: 400;
+  color: var(--dust);
+}
+.builder-editor {
+  padding: 1rem;
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--round);
+}
+.builder-doc {
+  white-space: pre-line;
+}
+.builder-suggest {
+  justify-self: start;
+}
+.builder-unusable li {
+  font-size: 0.9rem;
+  color: var(--dust);
+}
+
+.builder-quick {
+  gap: 0.4rem;
+}
+.builder-quick .button,
+.builder-more .button {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.7rem !important;
+  font-size: 0.875rem;
+}
+.builder-more summary {
+  font-size: 0.9rem;
+}
+.builder-more[open] {
+  flex-basis: 100%;
+}
+.step-actions {
+  flex-wrap: wrap;
+}
+
+.builder-funcs.with-comments {
+  display: grid;
+}
+.with-comments .builder-doc {
+  margin-top: 0.25rem;
+}
+.builder-repeat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.builder-repeat input {
+  width: 3.5rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.5rem;
+}
+.builder-more .row,
+.builder-more[open] {
+  row-gap: 0.5rem;
+}

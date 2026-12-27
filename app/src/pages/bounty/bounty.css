@@ -1,0 +1,50 @@
+.bounty-rule {
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+.bounty-seals {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+.bounty-command {
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bounty-more > .stack {
+  padding-top: 0.5rem;
+}
+.bounty-moves nav {
+  margin-left: auto;
+}
+.bounty-funcs {
+  display: grid;
+  gap: 0.9rem;
+  padding: 0;
+  list-style: none;
+}
+.bounty-funcs code {
+  overflow-wrap: anywhere;
+}
+
+.bounty-reaches {
+  display: grid;
+  gap: 0.35rem;
+  padding-left: 1.2rem;
+}
+.bounty-different {
+  flex-basis: 100%;
+}
+.bounty-different ul {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+.tools-list li .bounty-different li {
+  display: block;
+  padding: 0;
+  border: 0;
+}

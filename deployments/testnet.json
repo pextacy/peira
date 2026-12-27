@@ -1,0 +1,69 @@
+{
+  "network": "testnet",
+  "rpc": "https://soroban-testnet.stellar.org",
+  "passphrase": "Test SDF Network ; September 2015",
+  "arena": "CDDK3I6SC7OTYJIXU5S52XHFVGIA3F336VK4O2VERBEFQCAMRQ7UL3KJ",
+  "tokens": {
+    "XLM": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "USDC": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+  },
+  "wasm": {
+    "arena": "f8d88cf8bf7779624a7d33d89e1b617bb40d8359a9156630f96b9a71bb2a05b5",
+    "actor": "ce0e26fa7974b8d3517592dd26fda9f9999c82b9b2efcf11d3f542ef614bf713",
+    "coin": "445de41a1026337e6b654db0e37637843cfef36e24712b0dc3d96297f2a5593a",
+    "checker": "bf4d5a34618fedfc34255bf8d9d2e7730086918546aeed31f5a4700502fbf695",
+    "vault": "386e261f7fce8ad632de4f7f736c353a11608b5c46c438e7a7ebcbc1659eea36",
+    "level1": "1c6391d972481a9e2bef7801ea359650982d3306803a3fea724d0a2196cbb51f",
+    "level2": "e633620b45186e09a6b0c062c5d3a4e4923407790ddbf97c9dc844ec989a612a",
+    "level3": "8a2f532ee32e9f494767fdff9072b67a1f14f1e77b812cd04393cd51fe702f8d",
+    "fixed": "dfe36ad46fa665c29eb22feb1ece8a7caadc61a8307a358b9fa27fb203b6a8e9"
+  },
+  "examples": {
+    "vault": {
+      "bounty": 1,
+      "open_tx": "6f3c4160d184a5190341ad0e78f9eab1a3ba5db0abb2de94cd30aa715a79366b",
+      "seal_tx": "2fbb643cda40aed5af66c3c2c676bb2cff07ef1262e3b2e628db12631a5bcc46",
+      "strike_tx": "0710f57b7480485320f2be20174094fbed98f981f005c34c40e99ef6e13649dd"
+    },
+    "level1": {
+      "bounty": 2,
+      "open_tx": "b6b14bf188e72ff2f7a54d396fe99d665c239a0cad4c987589e4f9b82136081b",
+      "seal_tx": "ac2c4a8dcd58bf35ad594e42ca6809b0e2ff907b3d03f289babf528c10a5174f",
+      "strike_tx": "839eda45eaaba99449bad93dd6dbf23dca08679bda8c1ee771a395a1171b1a65"
+    },
+    "level2": {
+      "bounty": 3,
+      "open_tx": "3c37087048804acc9ec4dbef2a77cfc7890e74fdab8cf7fc9f19dd267837a758",
+      "seal_tx": "862fbded2cd377ceefd0ab72eeadc521c5eaaf5563133aa185eebce088b66bec",
+      "strike_tx": "871feff80816cf8a0c57d2b1523c8b28978c1f0a0653b775222c7db9ea34d7af"
+    },
+    "level3": {
+      "bounty": 4,
+      "open_tx": "6b34bc305e709cf84ef2e2c94a7af4420d268e145d88348685e4bd6427f21673",
+      "seal_tx": "ad2f6b7c9f2a3d6002fd6a118a9b9318207c6a959cc309ac94e2829aba4841bc",
+      "strike_tx": "8046e88e0b35f2d4742db80db6c0c751deffd7f54319d06ff72d6be7fe5ad55e"
+    },
+    "fixed": {
+      "bounty": 5,
+      "open_tx": "ef39c2e3cccbcff982479599c35a09f93d6cd2d1be6509b39fdda4f9914b7af4"
+    }
+  },
+  "open": {
+    "vault": {
+      "bounty": 6,
+      "open_tx": "2e571db469be88416f74d7e98459d61e07c2c88635d17684921cd25528943d88"
+    },
+    "level1": {
+      "bounty": 7,
+      "open_tx": "1c51ec2583e894331942f3a1aec42badf4b7d90ddfb164e566139be333e2633d"
+    },
+    "level2": {
+      "bounty": 8,
+      "open_tx": "3e4cf5f9bba7e664c98dd56609ebf38e47322dfd8ee4d39acefd0f0a067227d4"
+    },
+    "level3": {
+      "bounty": 9,
+      "open_tx": "8e12c74c0616d58ed7500b7f1b702763626dc6ea76761465f31458c66ccd22a2"
+    }
+  }
+}

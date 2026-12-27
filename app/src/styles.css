@@ -1,0 +1,1140 @@
+/* A touchstone: dark slate, pale writing. Gold is kept for the break and the paid reward. */
+@font-face {
+  font-family: Commissioner;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(./ui/fonts/commissioner-latin-ext-flar-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB,
+    U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: Commissioner;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(./ui/fonts/commissioner-greek-flar-normal.woff2) format('woff2');
+  unicode-range: U+0370-03FF;
+}
+@font-face {
+  font-family: Commissioner;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(./ui/fonts/commissioner-latin-flar-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: dark;
+  --stone: #262d31;
+  --slab: #333c41;
+  --cut: #1c2225; /* carved into the stone: inputs, code */
+  --edge: #536067;
+  --edge-strong: #87959b; /* outlines of controls */
+  --chalk: #eef0ec;
+  --dust: #b4bec0; /* quieter text */
+  --gold: #f6c443;
+  --rust: #ffa78f; /* errors */
+  --chalk-hover: #fff;
+  --veil: rgb(255 255 255 / 0.07); /* over a quiet button */
+
+  --sans: Commissioner, system-ui, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --round: 4px;
+  --shift: 10px; /* how far the stone slips where it breaks */
+
+  font: 400 1.0625rem/1.55 var(--sans);
+  color: var(--chalk);
+  background: var(--stone);
+}
+
+/* The same stone in daylight. Gold is darker here, so that it can be read. */
+:root[data-look='light'] {
+  color-scheme: light;
+  --stone: #e9ebe6;
+  --slab: #f8f9f6;
+  --cut: #dde1dd;
+  --edge: #b3bcbc;
+  --edge-strong: #66747a;
+  --chalk: #1f2629;
+  --dust: #4a575c;
+  --gold: #855700;
+  --rust: #a32f16;
+  --chalk-hover: #000;
+  --veil: rgb(0 0 0 / 0.06);
+}
+:root {
+  /* Lines of the chart: hunter, contract, victim. Told apart also by people who see fewer colours. */
+  --line-hunter: #3987e5;
+  --line-target: #d95926;
+  --line-victim: #199e70;
+}
+:root[data-look='light'] {
+  --line-hunter: #2a78d6;
+  --line-target: #eb6834;
+  --line-victim: #1baf7a;
+}
+:root[data-contrast='strong'] {
+  --stone: #0b0e10;
+  --slab: #14191c;
+  --cut: #000;
+  --edge: #87959b;
+  --edge-strong: #c9d1d3;
+  --chalk: #fff;
+  --dust: #dfe5e6;
+  --gold: #ffd35c;
+  --rust: #ffbfae;
+}
+:root[data-look='light'][data-contrast='strong'] {
+  --stone: #fff;
+  --slab: #fff;
+  --cut: #f0f2ef;
+  --edge: #66747a;
+  --edge-strong: #2e383c;
+  --chalk: #000;
+  --dust: #2b3437;
+  --gold: #6b4500;
+  --rust: #8a1f08;
+}
+:root[data-contrast='strong'] .card,
+:root[data-contrast='strong'] .slab {
+  outline: 1px solid var(--edge);
+}
+
+:root[data-text='large'] {
+  font-size: 1.3rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  overflow-wrap: break-word;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* ---- Text ---- */
+
+/* The flared cut of the letters, like an inscription, is for headings only. */
+h1,
+h2,
+h3,
+.brand {
+  font-variation-settings: 'FLAR' 100;
+  line-height: 1.15;
+  margin: 0;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(2.1rem, 1.5rem + 3vw, 3.5rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+h2 {
+  font-size: 1.4rem;
+  font-weight: 620;
+}
+h3 {
+  font-size: 1.1rem;
+  font-weight: 620;
+}
+p,
+ul,
+ol,
+dl,
+dd,
+pre {
+  margin: 0;
+}
+a {
+  color: inherit;
+  text-decoration-color: var(--edge-strong);
+  text-underline-offset: 0.2em;
+}
+a:hover {
+  text-decoration-color: currentColor;
+}
+code,
+.mono {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+pre {
+  padding: 1rem;
+  overflow-x: auto;
+  background: var(--cut);
+  border-radius: var(--round);
+}
+.lead {
+  font-size: 1.2rem;
+  color: var(--dust);
+  max-width: 38rem;
+}
+.muted {
+  color: var(--dust);
+}
+.small {
+  font-size: 0.9rem;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Layout helpers for pages ---- */
+
+.target {
+  scroll-margin-block: 1rem;
+}
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+/* Main content with a narrower column beside it; one column on small screens. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+@media (min-width: 56rem) {
+  .split {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  }
+}
+
+/* ---- Shell ---- */
+
+.top,
+main,
+.foot {
+  width: 100%;
+  max-width: 68rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2rem);
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding-block: 1rem;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.45rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.mark {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+.testnet {
+  font-size: 0.875rem;
+  color: var(--dust);
+}
+.top nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  width: 100%;
+}
+.top nav a {
+  padding-block: 0.6rem;
+  text-decoration: none;
+  color: var(--dust);
+  border-bottom: 2px solid transparent;
+}
+.top nav a:hover {
+  color: var(--chalk);
+}
+.top nav a[aria-current] {
+  color: var(--chalk);
+  border-color: currentColor;
+}
+@media (min-width: 44rem) {
+  .top nav {
+    width: auto;
+    margin-left: auto;
+  }
+}
+main {
+  flex: 1;
+  padding-block: clamp(1.5rem, 5vw, 3.5rem) 4rem;
+}
+main:focus,
+.target:focus {
+  outline: none;
+}
+.foot {
+  display: grid;
+  gap: 0.5rem;
+  padding-block: 1.5rem 2.5rem;
+  font-size: 0.9rem;
+  color: var(--dust);
+}
+.foot p {
+  max-width: 44rem;
+}
+.foot strong {
+  color: var(--chalk);
+  font-weight: 600;
+}
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 1;
+  padding: 0.6rem 1rem;
+  font: inherit;
+  color: var(--stone);
+  background: var(--chalk);
+  border: 0;
+  border-radius: var(--round);
+}
+.skip:focus {
+  top: 0.5rem;
+}
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+.page-head {
+  display: grid;
+  gap: 0.9rem;
+}
+.page > .button {
+  justify-self: start;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-content: start;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  background: var(--slab);
+  border-radius: var(--round);
+}
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+.card > .button,
+.stack > .button,
+.notice > .button {
+  justify-self: start;
+}
+
+.facts {
+  display: grid;
+  gap: 0.6rem;
+}
+.facts > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.facts dt {
+  color: var(--dust);
+}
+
+summary {
+  padding-block: 0.6rem;
+  cursor: pointer;
+}
+
+/* ---- Focus ---- */
+
+:focus-visible {
+  outline: 3px solid var(--chalk);
+  outline-offset: 3px;
+}
+
+/* ---- Buttons ---- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.2rem;
+  font: 600 1rem/1.25 var(--sans);
+  color: var(--stone);
+  text-decoration: none;
+  background: var(--chalk);
+  border: 1px solid var(--chalk);
+  border-radius: var(--round);
+  cursor: pointer;
+}
+.button:hover {
+  background: var(--chalk-hover);
+}
+.button:active {
+  transform: translateY(1px);
+}
+.button.quiet {
+  color: var(--chalk);
+  background: transparent;
+  border-color: var(--edge-strong);
+}
+.button.quiet:hover {
+  background: var(--veil);
+}
+.button.big {
+  min-height: 3.5rem;
+  padding-inline: 2rem;
+  font-size: 1.2rem;
+}
+.button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.button[aria-busy] {
+  opacity: 0.85;
+  cursor: progress;
+}
+
+/* ---- Forms ---- */
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+}
+.field > label,
+legend {
+  font-weight: 600;
+}
+.field-hint {
+  font-size: 0.9rem;
+  color: var(--dust);
+}
+.field-error {
+  font-size: 0.9rem;
+  color: var(--rust);
+}
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--cut);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--round);
+}
+input:is([type='radio'], [type='checkbox']) {
+  width: 1.2rem;
+  min-height: 0;
+  height: 1.2rem;
+  accent-color: var(--chalk);
+}
+[aria-invalid] {
+  border-color: var(--rust);
+}
+::placeholder {
+  color: var(--edge-strong);
+}
+
+/* ---- Dialog ---- */
+
+.dialog {
+  width: min(28rem, 100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(1rem, 4vw, 1.5rem);
+  overflow-y: auto;
+  color: inherit;
+  background: var(--slab);
+  border: 1px solid var(--edge);
+  border-radius: var(--round);
+}
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+.dialog .stack > .button {
+  justify-self: stretch;
+}
+
+/* ---- Messages ---- */
+
+.notice {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.9rem 1.1rem;
+  background: var(--cut);
+  border-radius: var(--round);
+}
+.notice.error {
+  box-shadow: inset 0 0 0 1px var(--rust);
+}
+.notice.done {
+  box-shadow: inset 0 0 0 1px var(--edge-strong);
+}
+.notice-title {
+  font-weight: 620;
+}
+.notice.error .notice-title {
+  color: var(--rust);
+}
+
+.spinner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--dust);
+}
+.wheel {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: turn 0.9s linear infinite;
+}
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.progress {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+.progress li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+.progress li > a {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+.progress-mark {
+  flex: none;
+  display: inline-flex;
+  justify-content: center;
+  align-self: center;
+  width: 1.2rem;
+}
+.progress .waiting {
+  color: var(--dust);
+}
+.progress .waiting .progress-mark::before {
+  content: '·';
+}
+.progress .now {
+  font-weight: 600;
+}
+.progress .failed .progress-mark {
+  color: var(--rust);
+}
+.progress-note {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--dust);
+}
+
+/* ---- Amounts ---- */
+
+.reward,
+.balance-amount,
+.balance-change,
+.step-call,
+.step-spend {
+  font-variant-numeric: tabular-nums;
+}
+.reward {
+  font-weight: 650;
+  white-space: nowrap;
+}
+.reward.big {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+.reward.paid {
+  color: var(--gold);
+}
+.reward-token {
+  font-weight: 400;
+  font-size: 0.8em;
+}
+
+.tag {
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tag.broken {
+  color: var(--gold);
+}
+.tag.withdrawn {
+  color: var(--dust);
+  font-weight: 400;
+}
+
+/* ---- The record of a trial ---- */
+
+.record {
+  padding: 0;
+  list-style: none;
+}
+.slab {
+  padding: 0.9rem clamp(0.9rem, 3vw, 1.5rem);
+  background: var(--slab);
+}
+.slab.shifted {
+  margin-left: var(--shift);
+}
+.record > .slab:first-child {
+  border-radius: var(--round) var(--round) 0 0;
+}
+.record > .slab:last-child,
+.record > :last-child > .slab:last-child {
+  padding-bottom: 1.3rem;
+  border-radius: 0 0 var(--round) var(--round);
+}
+/* Only a broken record needs room to slip. */
+.record:has(.breaking) .slab {
+  width: calc(100% - var(--shift));
+}
+/* A shallow cut between one step and the next. */
+.record > .slab + .slab,
+.record > .slab + .breaking > .slab:first-child,
+.record > .breaking + .slab {
+  box-shadow: inset 0 1px var(--edge);
+}
+.breaking > .slab:first-child {
+  padding-bottom: 0;
+}
+.breaking > .slab.shifted {
+  padding-top: 0.5rem;
+}
+.breaking .holdings {
+  margin-top: 0;
+}
+.record-start,
+.record-end {
+  font-weight: 600;
+}
+.record-failed {
+  margin-top: 0.5rem;
+  color: var(--rust);
+}
+.record-note {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--dust);
+}
+
+.step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+.step-number {
+  color: var(--dust);
+}
+.step-call {
+  min-width: 0;
+  max-width: calc(100% - 2rem); /* so that a long call stays beside its number */
+}
+.step-func {
+  font-weight: 650;
+}
+.step-spend {
+  font-size: 0.9rem;
+  color: var(--dust);
+}
+.steps {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.step-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.holdings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+}
+.balance {
+  display: grid;
+  align-content: start;
+  line-height: 1.3;
+  color: var(--dust);
+}
+.balance-who {
+  font-size: 0.875rem;
+}
+.balance-amount {
+  font-size: 1.3rem;
+}
+.balance.changed .balance-amount {
+  color: var(--chalk);
+  font-weight: 620;
+}
+.balance-change {
+  font-size: 0.9rem;
+}
+
+.crack {
+  position: relative;
+}
+.crack-stone {
+  position: relative;
+  height: 7rem;
+}
+.crack-upper,
+.crack-lower {
+  position: absolute;
+  inset: 0 var(--shift) 0 0;
+  background: var(--slab);
+}
+.crack-lower {
+  inset: 0 0 0 var(--shift);
+}
+.crack svg {
+  position: absolute;
+  inset: 0 calc(var(--shift) / 2);
+  width: calc(100% - var(--shift));
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 9px rgb(246 196 67 / 0.45));
+}
+.crack polygon {
+  fill: var(--gold);
+}
+.crack path {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.2;
+  opacity: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+.crack-text {
+  margin-left: var(--shift);
+  width: calc(100% - var(--shift));
+  padding: 0 clamp(0.9rem, 3vw, 1.5rem) 0.25rem;
+  background: var(--slab);
+  color: var(--gold);
+  font-size: 1.4rem;
+  font-weight: 650;
+  font-variation-settings: 'FLAR' 100;
+  line-height: 1.2;
+}
+
+/* The other two forms of a record, and tables elsewhere. */
+.record-broken {
+  color: var(--gold);
+  font-weight: 650;
+}
+.record-views .button[aria-pressed='true'],
+.button.quiet[aria-pressed='true'] {
+  background: var(--veil);
+  border-color: var(--chalk);
+}
+.table-box {
+  position: relative; /* keeps hidden text of a wide table inside */
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--edge);
+}
+thead th {
+  color: var(--dust);
+  font-weight: 400;
+}
+tbody th {
+  font-weight: 600;
+}
+
+/* ---- Tools ---- */
+
+.file-button:has(:focus-visible) {
+  outline: 3px solid var(--chalk);
+  outline-offset: 3px;
+}
+.file-button:has(:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.file-button {
+  position: relative;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+}
+.check select {
+  width: auto;
+}
+.check input {
+  flex: none;
+  margin: 0;
+}
+.tools-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  list-style: none;
+}
+.tools-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding-block: 0.6rem;
+  border-top: 1px solid var(--edge);
+}
+.tools-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+.tools-name .field {
+  flex: 1 1 14rem;
+}
+.network-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  list-style: none;
+}
+.network-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 1rem;
+  padding-block: 0.6rem;
+  border-top: 1px solid var(--edge);
+}
+.network-list li > :last-child {
+  grid-row: 1;
+  grid-column: 2;
+}
+.help-steps {
+  display: grid;
+  gap: 0.75rem;
+  padding-left: 1.4rem;
+}
+.help-words {
+  display: grid;
+  gap: 0.75rem;
+}
+.help-words dt {
+  font-weight: 620;
+}
+.keys {
+  display: grid;
+  gap: 0.6rem;
+}
+.keys > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+kbd {
+  padding: 0.1rem 0.45rem;
+  font: 0.9em var(--mono);
+  background: var(--cut);
+  border: 1px solid var(--edge);
+  border-radius: var(--round);
+}
+.jump {
+  padding: 0.6rem 0;
+  font: inherit;
+  color: var(--dust);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.jump:hover {
+  color: var(--chalk);
+}
+.offline {
+  padding: 0.75rem clamp(1rem, 4vw, 2rem);
+  text-align: center;
+  background: var(--cut);
+  box-shadow: inset 0 0 0 1px var(--rust);
+}
+
+/* ---- The chart of balances ---- */
+.chart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: clamp(0.9rem, 3vw, 1.5rem);
+  background: var(--slab);
+  border-radius: var(--round);
+}
+.chart svg {
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+.chart text {
+  font: 13px var(--sans);
+  font-variant-numeric: tabular-nums;
+  fill: var(--dust);
+}
+@media (max-width: 34rem) {
+  .chart text {
+    font-size: 20px;
+  }
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+.chart-key {
+  display: inline-block;
+  width: 1rem;
+  height: 0.25rem;
+  margin-right: 0.35rem;
+  vertical-align: middle;
+  border-radius: 2px;
+}
+.chart .hunter {
+  --line: var(--line-hunter);
+}
+.chart .target {
+  --line: var(--line-target);
+}
+.chart .victim {
+  --line: var(--line-victim);
+}
+.chart-key {
+  background: var(--line);
+}
+.chart-grid {
+  stroke: var(--edge);
+}
+.chart-at {
+  stroke: var(--dust);
+}
+.chart-break line {
+  stroke: var(--gold);
+  stroke-width: 1.5;
+}
+.chart .chart-break text {
+  fill: var(--gold);
+  font-weight: 650;
+}
+.chart-line polyline {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.chart-line circle {
+  fill: var(--line);
+  stroke: var(--slab);
+  stroke-width: 2;
+}
+.chart-now {
+  min-height: 3em;
+}
+.tools-inside li {
+  align-items: baseline;
+  justify-content: flex-start;
+}
+.tools-inside li > div {
+  flex: 1 1 14rem;
+}
+.address {
+  overflow-wrap: anywhere;
+}
+.watch-news {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem clamp(1rem, 4vw, 2rem);
+  background: var(--cut);
+}
+.watch-news ul {
+  padding: 0;
+  list-style: none;
+}
+.network-days {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+.network-days > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.network-days dt {
+  color: var(--dust);
+}
+.network-days dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.network-bar {
+  height: 0.9rem;
+  background: var(--line-hunter);
+  border-radius: 0 var(--round) var(--round) 0;
+}
+
+@media print {
+  :root[data-look] {
+    color-scheme: light;
+    --stone: #fff;
+    --slab: #fff;
+    --cut: #fff;
+    --chalk: #000;
+    --dust: #333;
+    --gold: #855700;
+  }
+  .top nav,
+  .foot,
+  .button,
+  .no-print,
+  .spinner {
+    display: none !important;
+  }
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card,
+  .slab {
+    break-inside: avoid;
+    border: 1px solid #bbb;
+  }
+}
+
+/* The record plays back: step by step, then the stone gives way. */
+@media (prefers-reduced-motion: no-preference) {
+  .play {
+    --beat: 0.55s;
+  }
+  .play > .slab,
+  .play > .breaking > .slab,
+  .play .crack-upper {
+    animation: arrive 0.35s calc(var(--turn) * var(--beat)) ease-out backwards;
+  }
+  .play .crack svg {
+    animation: split 0.45s calc(var(--turn) * var(--beat) + 0.45s) cubic-bezier(0.7, 0, 0.3, 1) backwards;
+  }
+  .play > .breaking > .slab.shifted,
+  .play .crack-lower,
+  .play .crack-text {
+    animation: slip 0.5s calc(var(--turn) * var(--beat) + 0.85s) cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  }
+  .play > .slab.shifted {
+    animation-delay: calc(var(--turn) * var(--beat) + 1.2s);
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes split {
+    from {
+      clip-path: inset(-20% 100% -20% 0);
+    }
+    to {
+      clip-path: inset(-20% -2% -20% 0);
+    }
+  }
+  @keyframes slip {
+    from {
+      opacity: 0;
+      transform: translateX(calc(var(--shift) * -1));
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wheel {
+    animation-duration: 4s;
+  }
+}
+
+/* The visitor's own switch, for browsers and devices that have none. */
+:root[data-motion='none'] :is(*, *::before, *::after) {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition: none !important;
+}

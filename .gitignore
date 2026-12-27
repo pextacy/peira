@@ -1,0 +1,17 @@
+target/
+node_modules/
+dist/
+.tools/
+.stellar/
+test_snapshots/
+app/*.wasm
+.env
+.env.*
+.DS_Store
+.claude/
+*.log
+*.pem
+test-results/
+playwright-report/
+# An older cut of the demo video
+docs/peira-demo-draft.mp4
