@@ -1,5 +1,5 @@
 // About the network and the arena as a whole: does testnet answer, is the code the recorded one, what happened lately.
-import { hash, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { hash, type rpc, scValToNative, StrKey, xdr } from "@stellar/stellar-sdk";
 import { balanceOf, getCount, getWasm, listBounties, server } from "./client.ts";
 import { ARENA, deployment, TOKENS, type TokenSymbol } from "./config.ts";
 import * as encode from "./encode.ts";
@@ -42,9 +42,14 @@ export async function askServers(): Promise<Answer[]> {
 
 /** The code hash of a contract on testnet (C…). */
 export async function codeOf(contract: string): Promise<string> {
-  const entry = await server.getContractData(contract, xdr.ScVal.scvLedgerKeyContractInstance()).catch(() => null);
-  const val = entry?.val.type === "contractData" ? entry.val.value.val : null;
-  if (val?.type !== "scvContractInstance") throw new PeiraError("There is no contract with this address on testnet.");
+  const missing = new PeiraError("There is no contract with this address on testnet.");
+  if (!StrKey.isValidContract(contract)) throw missing;
+  const entry = await server.getContractData(contract, xdr.ScVal.scvLedgerKeyContractInstance()).catch((error: unknown) => {
+    // Anything else says nothing about the contract, for example a lost connection.
+    throw (error as { code?: unknown } | null)?.code === 404 ? missing : error;
+  });
+  const val = entry.val.type === "contractData" ? entry.val.value.val : null;
+  if (val?.type !== "scvContractInstance") throw missing;
   const { executable } = val.value;
   if (executable.type !== "contractExecutableWasm") throw new PeiraError("This contract is built into Stellar. It has no code of its own.");
   return encode.toHex(executable.value.value);
@@ -80,14 +85,31 @@ export interface ArenaEvent {
   at: number;
 }
 
+/** The server forgets its oldest ledger every few seconds, also while we read. This leaves about 8 minutes. */
+export const MARGIN = 100;
+/** The server gives at most this many events per request. */
+const PAGE = 1000;
+
+/** The arena's events from `startLedger` until just before `endLedger`, oldest first. Not more than 10,000 ledgers. */
+export async function eventsBetween(startLedger: number, endLedger: number, topics?: string[][]): Promise<rpc.Api.EventResponse[]> {
+  const filters = [{ type: "contract" as const, contractIds: [ARENA], ...(topics && { topics }) }];
+  const found: rpc.Api.EventResponse[] = [];
+  let page = await server.getEvents({ filters, startLedger, endLedger, limit: PAGE });
+  for (;;) {
+    // Only the first request knows where to end.
+    found.push(...page.events.filter(({ ledger }) => ledger < endLedger));
+    if (page.events.length < PAGE || page.events.at(-1)!.ledger >= endLedger) return found;
+    page = await server.getEvents({ filters, cursor: page.cursor, limit: PAGE });
+  }
+}
+
 /** What happened in the arena, newest first. The server remembers about a week. */
 export async function recentEvents(wanted = 40): Promise<ArenaEvent[]> {
   const { oldestLedger, latestLedger } = await server.getHealth();
-  const filters = [{ type: "contract" as const, contractIds: [ARENA] }];
+  const oldest = oldestLedger + MARGIN;
   const found: ArenaEvent[] = [];
-  for (let end = latestLedger + 1; found.length < wanted && end > oldestLedger + 1; end -= 10_000) {
-    const startLedger = Math.max(oldestLedger + 1, end - 10_000);
-    const { events } = await server.getEvents({ filters, startLedger, endLedger: end, limit: 1000 });
+  for (let end = latestLedger + 1; found.length < wanted && end > oldest; end -= 10_000) {
+    const events = await eventsBetween(Math.max(oldest, end - 10_000), end);
     found.push(
       ...events
         .map(({ topic, txHash, ledgerClosedAt }) => ({
@@ -139,7 +161,7 @@ export interface Reserve {
 /** Whether the arena holds what it has promised. Read twice if it doesn't seem so: a payout may have come in between. */
 export async function readReserves(): Promise<Reserve[]> {
   const look = async () => {
-    const open = (await listBounties({ limit: 2000 })).filter(({ status }) => status === "Open");
+    const open = (await listBounties({ limit: Infinity })).filter(({ status }) => status === "Open");
     return Promise.all(
       (Object.entries(TOKENS) as [TokenSymbol, string][]).map(async ([token, address]) => ({
         token,

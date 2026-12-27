@@ -6,6 +6,10 @@ export function coins(amount: bigint | string | number): string {
   return BigInt(amount).toLocaleString('en-US')
 }
 
+/** Beside the axis of the chart, where little fits: 1000 → "1,000", 25000 → "25K", 2.5e21 → "2.5E21". */
+export const tick = (n: number) =>
+  n < 10_000 ? n.toLocaleString('en-US') : new Intl.NumberFormat('en-US', n < 1e15 ? { notation: 'compact' } : { notation: 'scientific', maximumFractionDigits: 1 }).format(n)
+
 /** With the word: "1,000 coins", "1 coin". */
 export const coinCount = (amount: bigint | string | number) => `${coins(amount)} ${BigInt(amount) === 1n ? 'coin' : 'coins'}`
 
@@ -24,6 +28,16 @@ export const date = (seconds: number) =>
     month: 'long',
     hour: '2-digit',
     minute: '2-digit',
+    timeZoneName: 'short',
+    timeZone: style.utc ? 'UTC' : undefined,
+  })
+
+/** Unix seconds → "14:05:30 GMT+3", in the same zone as `date`. */
+export const time = (seconds: number) =>
+  new Date(seconds * 1000).toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
     timeZoneName: 'short',
     timeZone: style.utc ? 'UTC' : undefined,
   })

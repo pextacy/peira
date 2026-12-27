@@ -4,8 +4,10 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import deployment from '../../../deployments/testnet.json' with { type: 'json' }
 import scenes from '../../../examples/scenes.json' with { type: 'json' }
+import { getWasm } from '../../src/chain/client.ts'
 import { fingerprint } from '../../src/chain/encode.ts'
 import type { Step } from '../../src/chain/types.ts'
+import { openVault } from './openVault.ts'
 import { twoValues } from './twoValues.ts'
 
 /** Any account. Its key is never needed. */
@@ -18,7 +20,8 @@ const pack = (steps: unknown) => Buffer.from(JSON.stringify(steps)).toString('ba
 const copied = (page: Page) => page.evaluate(() => navigator.clipboard.readText())
 const rows = (page: Page) => page.locator('.builder-steps > li')
 const json = (value: unknown, name = 'file.json') => ({ name, mimeType: 'application/json', buffer: Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)) })
-const built = (name: string) => new URL(`../../../target/wasm32v1-none/release/${name}.wasm`, import.meta.url).pathname
+/** Contract code from testnet, so that nothing has to be built here. */
+const deployed = async (name: 'vault' | 'level1') => ({ name: `${name}.wasm`, mimeType: 'application/wasm', buffer: Buffer.from((await getWasm(deployment.wasm[name]))!) })
 const more = async (page: Page, step: number, func: string) => page.getByLabel(`More for step ${step}, ${func}`).click()
 
 async function saved(page: Page, press: () => Promise<void>) {
@@ -37,7 +40,8 @@ const keep = (page: Page, items: Record<string, unknown>) =>
     [`peira:${deployment.arena.slice(0, 8)}:`, items] as const,
   )
 
-test.use({ permissions: ['clipboard-read', 'clipboard-write'] })
+// The dates below are those of this place, wherever the tests run. Not UTC, because one test switches to that.
+test.use({ permissions: ['clipboard-read', 'clipboard-write'], timezoneId: 'Europe/Berlin' })
 
 test.describe('without test money', () => {
   test.beforeEach(({ page }) => page.route('https://friendbot.stellar.org/**', (route) => (route.request().url().includes('addr=') ? route.abort() : route.continue())))
@@ -133,7 +137,8 @@ test.describe('without test money', () => {
     await expect(card(page, 'Speed and fees now')).toContainText(/Priority0\.\d+ XLM is usual for contract calls/)
     await expect(page.getByText('Every open reward is covered')).toBeVisible({ timeout: 60_000 })
     const events = page.locator('.network-events li')
-    await expect(events.first()).toBeVisible()
+    const quiet = page.getByText(/^Nothing (in the last week|of this kind)\.$/)
+    await expect(events.first().or(quiet)).toBeVisible()
     await page.getByLabel('Show', { exact: true }).selectOption('struck')
     for (const text of await events.allInnerTexts()) expect(text).toContain('was broken and paid')
     await button(page, 'Read the whole week').click()
@@ -141,12 +146,13 @@ test.describe('without test money', () => {
     const file = await saved(page, () => card(page, 'Lately in the arena').getByRole('button', { name: 'Save as CSV' }).click())
     const [head, ...lines] = file.text.trim().split('\n')
     expect(head).toBe('time,kind,bounty,transaction')
-    expect(lines.length).toBeGreaterThan(0)
-    for (const line of lines) expect(line).toMatch(/^2026-\d\d-\d\dT[\d:.]+Z,struck,\d+,[0-9a-f]{64}$/)
+    // The server remembers about a week. Nothing may have been broken in it.
+    if (!(await quiet.isVisible())) expect(lines.length).toBeGreaterThan(0)
+    for (const line of lines) expect(line).toMatch(/^\d{4}-\d\d-\d\dT[\d:.]+Z,struck,\d+,[0-9a-f]{64}$/)
     // The bars and the file count the same events, except those from the edge of the seventh day.
     const counted = (await page.locator('.network-days dd').allInnerTexts()).reduce((sum, n) => sum + Number(n), 0)
     expect(counted).toBeLessThanOrEqual(lines.length)
-    expect(counted).toBeGreaterThan(0)
+    if (lines.length > 0) expect(counted).toBeGreaterThan(0)
     await expect(page.getByRole('region', { name: 'Bounties by contract' }).getByRole('link', { name: 'The vault', exact: true })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Bounties by rule' }).getByRole('rowheader').first()).toHaveText('No profit')
   })
@@ -155,7 +161,7 @@ test.describe('without test money', () => {
     await page.goto('./#/board')
     const open = page.locator('.board-row')
     await expect(open.first()).toBeVisible()
-    const all = await open.count()
+    await expect(page.getByText(/^This covers all \d+ bounties ever opened\./)).toBeVisible()
     await page.getByText('More choices').click()
     await page.getByLabel('Reward of at least').fill('49')
     await expect(page).toHaveURL(/min=49/)
@@ -183,17 +189,21 @@ test.describe('without test money', () => {
     await button(page, 'Show all again').click()
 
     // 109: out of sight, and back.
-    await expect(open).toHaveCount(all)
-    await button(page, `Hide bounty ${deployment.open.vault.bounty}`).click()
-    await expect(open).toHaveCount(all - 1)
+    await expect(page).toHaveURL(/#\/board$/)
+    // Other tests and visitors open and break bounties meanwhile, so only this one is looked at.
+    const id = Number(/\d+/.exec(await open.locator('h3 a').first().innerText())![0])
+    const row = open.filter({ has: page.getByRole('link', { name: `Bounty ${id}`, exact: true }) })
+    await button(page, `Hide bounty ${id}`).click()
+    await expect(row).toHaveCount(0)
     await expect(page.getByText('You have hidden 1 bounty.')).toBeVisible()
     await button(page, 'Show hidden ones too').click()
-    await button(page, `Bring bounty ${deployment.open.vault.bounty} back`).click()
+    await button(page, `Bring bounty ${id} back`).click()
     await expect(page.getByText('You have hidden 0 bounties.')).toBeVisible()
+    await expect(row).toBeVisible()
   })
 
   test('108, 111 to 116, 127: own bounties, a pick, a comparison, a table and marks', async ({ page }) => {
-    const id = deployment.open.vault.bounty
+    const id = await openVault()
     await page.goto(`./#/bounty/${id}`)
     await page.getByLabel('How far you are').selectOption('stuck')
     await page.getByLabel('Notes about this bounty').fill('Try give.')
@@ -226,11 +236,11 @@ test.describe('without test money', () => {
   })
 
   test('117 to 126: more about a bounty', async ({ page }) => {
-    const id = deployment.open.vault.bounty
+    const id = await openVault()
     await page.goto(`./#/bounty/${id}`)
     const facts = card(page, 'The bounty')
-    await expect(facts).toContainText(/Opened on24 December at/)
-    await expect(facts).toContainText(/Open for\d+ days/)
+    await expect(facts).toContainText(/Opened on\d+ \w+ at/)
+    await expect(facts).toContainText(/Open for\d+ (day|hour|minute)/)
     await expect(facts).toContainText(/Kept forAbout \d+ days/)
     await expect(card(page, 'Also by this sponsor')).toContainText(/\d+ other bount(y|ies): \d+ open, \d+ broken, \d+ withdrawn\./)
     const elsewhere = card(page, 'The same contract elsewhere')
@@ -268,7 +278,7 @@ test.describe('without test money', () => {
   })
 
   test('128 to 138: building', async ({ page }) => {
-    await page.goto(`./#/bounty/${deployment.open.vault.bounty}`)
+    await page.goto(`./#/bounty/${await openVault()}`)
     // 134: what the victim did.
     await button(page, 'Begin with what the victim did').click()
     await expect(rows(page)).toHaveText([/deposit\(hunter, 1,000\)/])
@@ -287,7 +297,7 @@ test.describe('without test money', () => {
     await button(page, 'Add step').click()
     await expect(rows(page).nth(1)).toHaveText(/give\(hunter, hunter, 999\)/)
     await rows(page).nth(1).getByRole('button', { name: /^Remove/ }).click()
-    await expect(page.getByText(/^You rehearsed exactly these steps at [\d:]+: the rule held\.$/)).toBeVisible()
+    await expect(page.getByText(/^You rehearsed exactly these steps at [\d:]+ \S+: the rule held\.$/)).toBeVisible()
     await button(page, 'Undo').click()
 
     // 132: in a row. 131: first and last.
@@ -345,7 +355,7 @@ test.describe('without test money', () => {
 
   test('139 to 147: rehearsing', async ({ page }) => {
     const steps = [vault.attack[0], { func: 'owed', args: ['Hunter'], spend: '0' }, ...vault.attack.slice(1)]
-    await page.goto(`./#/bounty/${deployment.open.vault.bounty}?attack=${pack(steps)}`)
+    await page.goto(`./#/bounty/${await openVault()}?attack=${pack(steps)}`)
     await button(page, 'Load these steps').click()
     // 139: without the needless step.
     await more(page, 2, 'owed')
@@ -393,7 +403,7 @@ test.describe('without test money', () => {
   })
 
   test('140: why a step fails', async ({ page }) => {
-    const id = deployment.open.vault.bounty
+    const id = await openVault()
     const fails: [Step, string | RegExp][] = [
       [{ func: 'deposit', args: ['Hunter', { Amount: '500' }], spend: '100' }, 'The contract tried to move 500 coins from the hunter to the contract, but this step doesn’t allow exactly that.'],
       [{ func: 'deposit', args: ['Hunter', { Amount: '5000' }], spend: '5000' }, 'The hunter was to pay 5,000 coins, but doesn’t hold that many'],
@@ -410,6 +420,7 @@ test.describe('without test money', () => {
 
   test('149 to 152: using a trial', async ({ page }) => {
     const { bounty } = deployment.examples.vault
+    const open = await openVault()
     await page.goto(`./#/trial/${bounty}`)
     await expect(card(page, 'Transactions')).toContainText(/Network fees0\.\d+ XLM for opening, 0\.\d+ XLM for sealing, 0\.\d+ XLM for striking/)
     // 152: a link to one step.
@@ -425,11 +436,11 @@ test.describe('without test money', () => {
     // 150: the Rust test.
     const file = await saved(page, () => button(page, 'Save the test').click())
     expect(file.name).toBe(`peira_${bounty}.rs`)
-    expect(file.text).toContain('assert!(!broken, "the attack still works");')
+    expect(file.text).toContain('assert!(broken() != Some(true), "the attack still works");')
     // 149: the same steps against another bounty.
     await page.getByLabel('Number of an open bounty').fill(String(bounty))
     await expect(page.getByText('This one is broken already.')).toBeVisible()
-    await page.getByLabel('Number of an open bounty').fill(String(deployment.open.vault.bounty))
+    await page.getByLabel('Number of an open bounty').fill(String(open))
     await button(page, 'Load it there').click()
     await button(page, 'Load these steps').click()
     await expect(rows(page)).toHaveCount(3)
@@ -437,7 +448,7 @@ test.describe('without test money', () => {
 
   test('153, 154, 156 to 158: filling in a bounty', async ({ page }) => {
     await page.goto('./#/open')
-    await page.getByLabel('Contract code').setInputFiles(built('vault'))
+    await page.getByLabel('Contract code').setInputFiles(await deployed('vault'))
     // 158: others have posted this code.
     await expect(page.getByText(/^There (is an open bounty|are \d+ open bounties) for this code already$/)).toBeVisible()
     // 153: which rule.
@@ -448,11 +459,11 @@ test.describe('without test money', () => {
     await page.getByLabel('What must never happen?').selectOption('It promises more than it can pay')
     await expect(page.getByText(/^These functions could say what it owes: owed\./)).toBeVisible()
     // 157: another build.
-    await page.getByLabel('Contract code').setInputFiles(built('level1'))
+    await page.getByLabel('Contract code').setInputFiles(await deployed('level1'))
     await expect(page.getByText('Compared with the file before')).toBeVisible()
     await expect(page.getByText(/^New: .*withdraw_for/)).toBeVisible()
     await expect(page.getByText(/^Gone: give/)).toBeVisible()
-    await page.getByLabel('Contract code').setInputFiles({ name: 'again.wasm', mimeType: 'application/wasm', buffer: await readFile(built('level1')) })
+    await page.getByLabel('Contract code').setInputFiles({ ...(await deployed('level1')), name: 'again.wasm' })
     await expect(page.getByText('The same code as before')).toBeVisible()
 
     // 156, 154: away and back again.

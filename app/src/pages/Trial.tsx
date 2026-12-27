@@ -71,9 +71,7 @@ function Broken({ title, bounty, trial }: { title: string; bounty: Bounty; trial
   // Only the end counts: the step after which the rule stayed broken.
   const found = useLoad(useCallback(() => getBountyTxs(bounty.id), [bounty.id]))
   const txs = found.value
-  // A report names one seal, or none if several could be it.
-  const mine = txs?.seals.filter((s) => s.hunter === trial.hunter) ?? []
-  const links: Links | undefined = txs && { open: txs.open, seal: txs.seal ?? (mine.length === 1 ? mine[0]!.tx : null), strike: txs.strike }
+  const links: Links | undefined = txs && { open: txs.open, seal: txs.seal, strike: txs.strike, unanswered: txs.unanswered }
   const words = { rule: ruleText(offer.rule), why: whyBroken(bounty, trial) }
   const step = /^\d{1,2}$/.exec(queryOf(useHash()).get('step') ?? '')?.[0]
   const breakAt = trial.moments.map((m) => m.broken).lastIndexOf(false) + 1
@@ -88,7 +86,7 @@ function Broken({ title, bounty, trial }: { title: string; bounty: Bounty; trial
       }
     >
       <Neighbours id={bounty.id} />
-      <Keep bounty={bounty} trial={trial} words={words} txs={links} />
+      <Keep bounty={bounty} trial={trial} words={words} txs={links} looking={!txs && found.busy} />
       <div className="split">
         <div className="stack">
           <h2>The attack, step by step</h2>
@@ -104,7 +102,7 @@ function Broken({ title, bounty, trial }: { title: string; bounty: Bounty; trial
             linkTo={(at) => fullUrl(`${to.trial(bounty.id)}?step=${at}`)}
           />
           <Elsewhere bounty={bounty} steps={trial.steps} />
-          <RustTest bounty={bounty} steps={trial.steps} />
+          <RustTest bounty={bounty} steps={trial.steps} strike={links?.strike} />
           <Checks bounty={bounty} trial={trial} strike={links?.strike} />
         </div>
 
@@ -170,7 +168,7 @@ function whyBroken({ offer: { rule, purse } }: Bounty, { moments }: Record): str
 
 /** Loaded on its own, because looking for old transactions can take a while. */
 function Transactions({ found, hunter }: { found: ReturnType<typeof useLoad<BountyTxs>>; hunter: string }) {
-  const { value: txs, failed, again } = found
+  const { value: txs, failed, busy, again } = found
   return (
     <Card title="Transactions">
       {failed ? (
@@ -181,7 +179,7 @@ function Transactions({ found, hunter }: { found: ReturnType<typeof useLoad<Boun
         </Failed>
       ) : txs ? (
         <>
-          <Found txs={txs} hunter={hunter} />
+          <Found txs={txs} hunter={hunter} busy={busy} again={again} />
           {txs.strike && <Times open={txs.open} seal={txs.seal} strike={txs.strike} />}
         </>
       ) : (
@@ -214,10 +212,11 @@ function Times({ open, seal, strike }: { open: string | null; seal: string | nul
   )
 }
 
-function Found({ txs, hunter }: { txs: BountyTxs; hunter: string }) {
+function Found({ txs, hunter, busy, again }: { txs: BountyTxs; hunter: string; busy: boolean; again: () => void }) {
   // The seal of this attack, or every seal it could be.
   const seals = txs.seal ? [txs.seal] : txs.seals.filter((s) => s.hunter === hunter).map((s) => s.tx)
-  const link = (tx: string | null): ReactNode => (tx ? <TxLink hash={tx}>{short(tx)}</TxLink> : <span className="muted">Not found</span>)
+  const link = (tx: string | null): ReactNode => (tx ? <TxLink hash={tx}>{short(tx)}</TxLink> : <span className="muted">{txs.unanswered ? 'Couldn’t be looked up' : 'Not found'}</span>)
+  const linked = txs.open && seals.length > 0 && txs.strike
   return (
     <>
       <Facts
@@ -243,11 +242,27 @@ function Found({ txs, hunter }: { txs: BountyTxs; hunter: string }) {
       {seals.length > 1 && (
         <p className="muted small">This hunter sealed several attacks here. One of these seals belongs to this one.</p>
       )}
-      {!(txs.open && seals.length && txs.strike) && (
-        <p className="muted small">
-          The public servers didn’t list every transaction of this bounty. They forget older ones. The steps, the balances and
-          the payout on this page are read from the arena itself.
-        </p>
+      {seals.length === 1 && !txs.seal && (
+        <p className="muted small">Not every seal on this bounty was found, so this one may belong to another attack.</p>
+      )}
+      {(!linked || (txs.unanswered && !txs.seal)) && (
+        <>
+          <p className="muted small">
+            {txs.unanswered
+              ? linked && seals.length > 1
+                ? 'A public server didn’t answer, so it isn’t known which one.'
+                : 'A public server didn’t answer, so not every transaction of this bounty could be looked up.'
+              : 'The public servers didn’t list every transaction of this bounty. They forget older ones.'}{' '}
+            The steps, the balances and the payout on this page are read from the arena itself.
+          </p>
+          {txs.unanswered && (
+            <div>
+              <Button quiet busy={busy} onClick={again}>
+                Try again
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </>
   )

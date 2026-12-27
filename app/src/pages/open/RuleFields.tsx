@@ -51,7 +51,7 @@ export function RuleFields({ form, contract, change }: { form: Form; contract: C
             {owes && owes.params.length > 0 && <p className="small muted">Values for {owes.name}:</p>}
             {owes && (
               <ArgsBuilder
-                key={owes.name}
+                key={`${contract.nr} ${owes.name}`}
                 params={owes.params}
                 start={form.owesTexts ?? undefined}
                 onChange={(owesArgs, owesTexts) => same(owesTexts, form.owesTexts) || change({ owesArgs, owesTexts })}

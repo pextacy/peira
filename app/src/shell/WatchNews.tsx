@@ -1,12 +1,9 @@
 import { useEffect, useState } from 'react'
 import { type Bounty, readBounties } from '../chain'
-import { kept, useKept } from '../pages/shared/kept'
+import { useKept } from '../pages/shared/kept'
 import { to } from '../router'
 import { Button } from '../ui'
-
-type Known = Pick<Bounty, 'status' | 'attempts' | 'leavesAt'>
-/** How each watched bounty looked when the visitor last heard of it. */
-const known = kept<Record<number, Known>>('watched:known', {}, { device: true })
+import { type Known, known } from './heard'
 
 /** What changed, in a few words. The most important change only. */
 function news(was: Known, { status, attempts, leavesAt }: Known): string | null {

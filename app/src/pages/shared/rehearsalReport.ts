@@ -4,6 +4,9 @@ import type { Inside } from '../../chain/story.ts'
 import { coins } from '../../ui/format.ts'
 import { callText } from '../../ui/words.ts'
 
+/** A reason can quote text that the contract wrote. It must stay text. */
+const plain = (text: string) => text.replace(/\s+/g, ' ').replace(/[\\`*_[\]<>|#!~]/g, '\\$&')
+
 export function rehearsalReport({ id, rule, steps, moments, failedStep, broken, inside }: {
   id: number; rule: string; steps: Step[]; moments: Moment[]; failedStep: number | null; broken: boolean; inside: Inside[]
 }, at: Date): string {
@@ -12,7 +15,7 @@ export function rehearsalReport({ id, rule, steps, moments, failedStep, broken, 
   return [
     `# Rehearsal against Peira bounty ${id}`,
     '',
-    `${end}${reason ? ` ${reason}` : ''} Nothing was sent or paid. Run on ${at.toISOString()} on Stellar testnet.`,
+    `${end}${reason ? ` ${plain(reason)}` : ''} Nothing was sent or paid. Run on ${at.toISOString()} on Stellar testnet.`,
     '',
     `**Rule:** ${rule}`,
     '',

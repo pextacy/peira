@@ -104,7 +104,10 @@ function Keys({ onClose }: { onClose: () => void }) {
         <Key keys={['Ctrl or ⌘', 'Z']}>Undo a change to the attack</Key>
       </dl>
       <label className="check">
-        <input type="checkbox" checked={now.keys} onChange={(e) => set({ ...now, keys: e.target.checked })} />
+        <input type="checkbox" checked={now.keys} onChange={(e) => {
+          set((before) => ({ ...before, keys: e.target.checked }))
+          applySettings() // another tab may have changed the others
+        }} />
         Use the single-key shortcuts
       </label>
       <Button quiet onClick={onClose}>
@@ -130,8 +133,8 @@ const Key = ({ keys, children }: { keys: string[]; children: string }) => (
 
 export function SettingsBar({ onKeys }: { onKeys: () => void }) {
   const [now, save] = useKept(settings)
-  function set(next: Settings) {
-    save(next)
+  function set(part: Partial<Settings>) {
+    save((before) => ({ ...before, ...part })) // another tab may have changed the others
     applySettings() // before the page is drawn again, because it changes how dates and addresses are written
   }
   const more = [
@@ -145,14 +148,14 @@ export function SettingsBar({ onKeys }: { onKeys: () => void }) {
     <div className="row">
       <label className="check">
         Look
-        <select value={now.look} onChange={(e) => set({ ...now, look: e.target.value as Settings['look'] })}>
+        <select value={now.look} onChange={(e) => set({ look: e.target.value as Settings['look'] })}>
           <option value="dark">Dark</option>
           <option value="light">Light</option>
           <option value="device">Same as this device</option>
         </select>
       </label>
       <label className="check">
-        <input type="checkbox" checked={now.large} onChange={(e) => set({ ...now, large: e.target.checked })} />
+        <input type="checkbox" checked={now.large} onChange={(e) => set({ large: e.target.checked })} />
         Larger text
       </label>
       <Button quiet onClick={onKeys}>
@@ -164,7 +167,7 @@ export function SettingsBar({ onKeys }: { onKeys: () => void }) {
       <div className="row">
         {more.map(([name, label]) => (
           <label key={name} className="check">
-            <input type="checkbox" checked={Boolean(now[name])} onChange={(e) => set({ ...now, [name]: e.target.checked })} />
+            <input type="checkbox" checked={Boolean(now[name])} onChange={(e) => set({ [name]: e.target.checked })} />
             {label}
           </label>
         ))}

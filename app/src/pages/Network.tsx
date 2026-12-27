@@ -64,14 +64,19 @@ const happened: Record<EventKind, string> = {
   withdrawn: 'was withdrawn',
 }
 
+/** So many events are read at first. */
+const NEWEST = 40
 /** The server is asked for everything that it still remembers. */
 const wholeWeek = async () => ({ complete: true, all: await recentEvents(Infinity) })
-const lately = async () => ({ complete: false, all: await recentEvents() })
+const lately = async () => {
+  const all = await recentEvents(NEWEST)
+  return { complete: all.length < NEWEST, all }
+}
 
 function Activity() {
   const [whole, setWhole] = useState(false)
   const [kind, setKind] = useState<EventKind | ''>('')
-  const [shown, setShown] = useState(40)
+  const [shown, setShown] = useState(NEWEST)
   const { value, failed, busy, again } = useLoad(whole ? wholeWeek : lately)
   const { all, complete } = value ?? {}
   const events = all?.filter((event) => !kind || event.kind === kind)
@@ -94,7 +99,12 @@ function Activity() {
         </Field>
       )}
       {complete && events && <Days events={events} />}
-      {events?.length === 0 && <p>{kind ? 'Nothing of this kind.' : 'Nothing in the last week.'}</p>}
+      {all && !complete && events && events.length > 0 && <p className="small muted">Only from the newest {all.length} events.</p>}
+      {all && events?.length === 0 && (
+        <p>
+          {!kind ? 'Nothing in the last week.' : complete ? 'Nothing of this kind.' : `None among the newest ${all.length} events.${whole ? '' : ' Read the whole week to be sure.'}`}
+        </p>
+      )}
       {events && events.length > 0 && (
         <ol className="network-list network-events">
           {events.slice(0, shown).map(({ kind, bounty, tx, at }) => (
@@ -114,7 +124,7 @@ function Activity() {
         <Button quiet busy={busy} onClick={again}>
           Look again
         </Button>
-        {!whole && (
+        {!whole && !complete && (
           <Button quiet disabled={busy} onClick={() => setWhole(true)}>
             Read the whole week
           </Button>
@@ -125,8 +135,8 @@ function Activity() {
           </Button>
         )}
         {events && events.length > 0 && (
-          <Button quiet onClick={() => saveFile('peira-activity.csv', eventsCsv(events), 'text/csv')}>
-            Save as CSV
+          <Button quiet disabled={busy} onClick={() => saveFile(complete ? 'peira-activity.csv' : 'peira-activity-newest.csv', eventsCsv(events), 'text/csv')}>
+            {complete ? 'Save as CSV' : `Save ${events.length === 1 ? 'this one' : `these ${events.length}`} as CSV`}
           </Button>
         )}
       </div>

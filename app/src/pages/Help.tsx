@@ -53,6 +53,9 @@ function textOf(node: ReactNode): string {
   return isValidElement<{ children?: ReactNode }>(node) ? textOf(node.props.children) : ''
 }
 
+/** A keyboard types ' where the texts have ’. */
+const plain = (text: string) => text.toLowerCase().replace(/[‘’]/g, "'")
+
 const nameOf = (question: string) => question.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '')
 
 export default function Help() {
@@ -60,13 +63,14 @@ export default function Help() {
   const linked = queryOf(useHash()).get('question')
   const found = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
+    if (linked) setText('') // a search could leave the linked answer out
     // After the frame of the app has gone to the top of the new page.
     const timer = setTimeout(() => found.current?.scrollIntoView({ block: 'center' }))
     return () => clearTimeout(timer)
   }, [linked])
 
-  const wanted = text.trim().toLowerCase()
-  const fits = ([title, body]: [string, ReactNode]) => `${title} ${textOf(body)}`.toLowerCase().includes(wanted)
+  const wanted = plain(text.trim())
+  const fits = ([title, body]: [string, ReactNode]) => plain(`${title} ${textOf(body)}`).includes(wanted)
   const [asked, meant] = [questions.filter(fits), words.filter(fits)]
   return (
     <Page title="How it works" lead="An attack proves itself: the network runs it, checks the rule and pays, in one transaction.">

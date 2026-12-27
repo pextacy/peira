@@ -119,7 +119,7 @@ function Result({ run, play }: { run: Run; play: boolean }) {
         The vault broke. <strong>{units(reward)} XLM paid.</strong>
       </h2>
       <p>
-        The reward arrived {seconds} seconds after your press, in <TxLink hash={tx}>the same transaction</TxLink> that broke
+        The reward arrived {seconds !== undefined && `${seconds} seconds after your press, `}in <TxLink hash={tx}>the same transaction</TxLink> that broke
         the rule. No person had to approve it.
       </p>
       <div className="split">

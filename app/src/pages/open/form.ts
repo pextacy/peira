@@ -1,10 +1,10 @@
 // What the sponsor fills in, and how it becomes an offer. No React here.
 import {
-  checkArgs, checkSteps, hashOf, type Account, type Arg, ArenaError, type ContractSpec, deployment, fund, getWasm, load, type Offer, open, parseAmount,
+  checkArgs, checkSteps, hashOf, type Account, type Arg, ArenaError, type ContractSpec, deployment, fund, getWasm, load, type Offer, open, type ParamSpec, parseAmount,
   PASSPHRASE, PeiraError, readSpec, type Rule, save, type Step, type Terms, throwaway, TOKENS, type TokenSymbol, uploadWasm,
-} from '../../chain'
+} from '../../chain/index.ts'
 import { TransactionBuilder } from '@stellar/stellar-sdk'
-import { startTexts } from '../../builder/values'
+import { readArgs, startTexts } from '../../builder/values.ts'
 
 export interface Code {
   /** Different for every file that was read, also when the same one is chosen again. */
@@ -173,18 +173,24 @@ export function readForm(text: string): Form {
   }
   const texts = (list: any): string[] | null => (Array.isArray(list) && list.every((one) => typeof one === 'string') ? list : null)
   const short = (one: any, otherwise: string) => (typeof one === 'string' && one.length <= 100 ? one : otherwise)
+  // Always from the texts, because they are what the form shows. The file could name other values.
+  const args = (params: ParamSpec[] | undefined, typed: string[] | null) => (params && typed ? checkArgs(readArgs(params, typed)) : null)
   try {
+    const contract = code(value.contract)
     const checker = code(value.checker)
+    const ctorTexts = texts(value.ctorTexts)
+    const owesTexts = texts(value.owesTexts)
+    const owes = /^\w{1,32}$/.test(value.owes) ? value.owes : ''
     return {
-      contract: code(value.contract),
+      contract,
       checker: checker && checkChecker(checker),
-      ctor: value.ctor ? checkArgs(value.ctor) : null,
-      ctorTexts: texts(value.ctorTexts),
+      ctor: args(contract ? (contract.spec.constructor?.params ?? []) : undefined, ctorTexts),
+      ctorTexts,
       setup: value.setup?.length ? checkSteps(value.setup) : [],
       rule: ['NoProfit', 'Solvent', 'Check'].includes(value.rule) ? value.rule : 'NoProfit',
-      owes: /^\w{1,32}$/.test(value.owes) ? value.owes : '',
-      owesArgs: value.owesArgs ? checkArgs(value.owesArgs) : null,
-      owesTexts: texts(value.owesTexts),
+      owes,
+      owesArgs: args(contract?.spec.functions.find((f) => f.name === owes)?.params, owesTexts),
+      owesTexts,
       purse: short(value.purse, emptyForm.purse),
       reward: short(value.reward, emptyForm.reward),
       token: Object.hasOwn(TOKENS, value.token) ? value.token : 'XLM',
@@ -330,8 +336,8 @@ export async function tryOpening(account: Account, form: Form, say: (text: strin
     if (error.code === ArenaError.BrokenAlready && form.rule === 'NoProfit') {
       throw new PeiraError('The attacker already has more coins than at the start, before any attack. Change the opening scene.')
     }
-    // No number from the arena: the copy itself couldn't be made.
-    if (error.code === undefined && error.detail) {
+    // No number from the arena: the copy itself couldn't be made. The first line is the network's own answer.
+    if (error.code === undefined && form.ctor!.length > 0 && /Error\((Context|WasmVm|Storage)/.test(error.detail?.split('\n', 1)[0] ?? '')) {
       throw new PeiraError(`${error.message} Check the values for the constructor first.`, { detail: error.detail })
     }
     throw error

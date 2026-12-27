@@ -23,20 +23,30 @@ export function AlreadyPosted({ code }: { code: Code }) {
             <a href={to.bounty(id)}>Bounty {id}</a>
           </span>
         ))}
-        . You can open another one. An attack that works on one of them may win both.
+        {found.length > 5 && ` and ${found.length - 5} more`}. You can open another one. An attack that works on one of them may win{' '}
+        {found.length === 1 ? 'both' : 'all of them'}.
       </p>
     </Notice>
   )
 }
 
+/** 1 XLM. The network lets no account hold less, and takes the fee before the reward. */
+const RESERVE = 10_000_000n
+
 /** What the account holds once the reward and the fee are gone. */
 export function LeftAfter({ offer: { sponsor, token, reward }, fee }: { offer: Offer; fee: bigint }) {
   const { value } = useLoad(useCallback(() => balanceOf(sponsor, token), [sponsor, token]))
   if (value == null) return null
-  const left = value - reward - (token === TOKENS.XLM ? fee : 0n)
+  const xlm = token === TOKENS.XLM
+  const left = value - reward - (xlm ? fee : 0n)
   return (
     <p className="small muted">
-      Your account holds {units(value)} {tokenSymbol(token)} now. {left < 0n ? 'That isn’t enough.' : `About ${units(left)} are left after the opening.`}
+      Your account holds {units(value)} {tokenSymbol(token)} now.{' '}
+      {xlm && left < RESERVE
+        ? 'That isn’t enough: the account has to keep at least 1 XLM, and the fee comes on top.'
+        : left < 0n
+          ? 'That isn’t enough.'
+          : `About ${units(left)} are left after the opening.`}
     </p>
   )
 }

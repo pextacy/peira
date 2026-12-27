@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { type Account, type Bounty, type OnProgress, sealAttack, type SealedAttack, strikeSealed, throwaway, tokenSymbol } from '../../chain'
 import { to } from '../../router'
 import { AddressLink, Arrived, Button, Card, Notice, Progress, Reward, StepList, TxLink } from '../../ui'
+import { forgetBounties } from '../shared/everything'
 import { Failed, type Failure, failure, useAction } from '../shared/failure'
 import { kept, useKept } from '../shared/kept'
-import { useLoad, useRefresh, useStayHere } from '../shared/load'
+import { useLoad, useRefresh } from '../shared/load'
 import { useWallet } from '../shared/wallet'
 import { useWorkbench, Workbench } from '../shared/Workbench'
 import { Elsewhere } from './Elsewhere'
@@ -49,7 +50,6 @@ export function Hunt({
   const running = sending !== null && !sending.failed
   const { result } = bench
 
-  useStayHere(running)
   // Somebody else may win, or the sponsor may leave, while an attack is being built.
   useRefresh(onChange, !running)
 
@@ -71,6 +71,9 @@ export function Hunt({
       if (phase === 'seal' && tx) setSending((now) => now && { ...now, sealTx: tx })
       if (phase === 'strike' || phase === 'wait') setSending((now) => now && { ...now, at: phase })
     }
+    // The browser asks before the tab is closed, also while the visitor looks at another page.
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', ask)
     try {
       if (!sealed && account.kind === 'wallet') rememberHunter(account.address)
       const attack = sealed ?? (await sealAttack(account, id, bench.steps, follow, { accepted: result?.outside }))
@@ -79,6 +82,9 @@ export function Hunt({
       setSending(null)
     } catch (error) {
       setSending((now) => now && { ...now, failed: failure(error) })
+    } finally {
+      forgetBounties()
+      window.removeEventListener('beforeunload', ask)
     }
   }
 

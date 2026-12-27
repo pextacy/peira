@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { announce, type Bounty, throwaway, withdraw } from '../../chain'
 import { Button, Card, date, Notice, TxLink } from '../../ui'
+import { forgetBounties } from '../shared/everything'
 import { Failed, useAction } from '../shared/failure'
+import { useKept } from '../shared/kept'
 import { useWallet } from '../shared/wallet'
+import { leaving } from '../yours/atWork'
 
 /** Announce, and a day later take the reward back. Only for whoever opened the bounty. */
 export function Sponsor({
@@ -19,6 +22,7 @@ export function Sponsor({
   const { wallet, connect } = useWallet()
   const { busy, failed, run } = useAction()
   const [announced, setAnnounced] = useState<string | null>(null)
+  const [sending] = useKept(leaving)
   const own = throwaway('sponsor')
   const account = [own, wallet].find((one) => one?.address === offer.sponsor)
 
@@ -40,10 +44,16 @@ export function Sponsor({
 
   const send = (work: () => Promise<{ tx: string }>, then?: (tx: string) => void) =>
     run('send', async () => {
+      leaving.set(true)
+      const ask = (event: BeforeUnloadEvent) => event.preventDefault()
+      window.addEventListener('beforeunload', ask)
       try {
         const { tx } = await work()
         then?.(tx)
       } finally {
+        leaving.set(false)
+        window.removeEventListener('beforeunload', ask)
+        forgetBounties()
         await onChange()
       }
     })
@@ -56,7 +66,7 @@ export function Sponsor({
             You can take the reward back a day after you announce it. Attacks still count until you do. An announcement
             can’t be undone.
           </p>
-          <Button quiet busy={busy !== null} onClick={() => send(() => announce(account, id), setAnnounced)}>
+          <Button quiet busy={busy !== null || sending} onClick={() => send(() => announce(account, id), setAnnounced)}>
             Announce the withdrawal
           </Button>
         </>
@@ -72,7 +82,7 @@ export function Sponsor({
       {leavesAt > 0 && leavesAt <= now && (
         <>
           <p>The day of notice is over. Until you take the reward back, attacks still count.</p>
-          <Button quiet busy={busy !== null} onClick={() => send(() => withdraw(account, id))}>
+          <Button quiet busy={busy !== null || sending} onClick={() => send(() => withdraw(account, id))}>
             Take the reward back
           </Button>
         </>

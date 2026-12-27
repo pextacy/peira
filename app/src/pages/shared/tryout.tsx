@@ -3,6 +3,7 @@
 import { ArenaError, type ExampleName, type OnProgress, type Phase, type Resume, type Step, tryItNow, type TryOut } from '../../chain'
 import { to } from '../../router'
 import { Progress, type ProgressItem } from '../../ui'
+import { forgetBounties } from './everything'
 import { Failed, type Failure, failure } from './failure'
 import { type Kept, kept } from './kept'
 
@@ -15,7 +16,7 @@ export interface Run {
   /** Confirmed transactions so far. */
   txs: Partial<Record<Phase, string>>
   payout?: TryOut
-  /** From the press until the payout was confirmed. */
+  /** From the press until the payout was confirmed. Not known if an earlier press began it: its strike may have paid already. */
   seconds?: number
   failed?: Failure
   /** The bounty that a failed run has opened already. The next try goes on with it. */
@@ -41,24 +42,32 @@ export async function start(name: Playable, steps: Step[]) {
   const { get, set } = runs[name]
   if (get().state === 'running') return
   const pressed = performance.now()
+  const goesOn = get().resume !== undefined
   reset(name)
   set((now) => ({ ...now, state: 'running' }))
 
-  const onProgress: OnProgress = ({ phase, tx, bounty }) =>
+  const onProgress: OnProgress = ({ phase, tx, bounty }) => {
+    if (tx) forgetBounties()
     set((now) => ({
       ...now,
       phase,
       txs: tx ? { ...now.txs, [phase]: tx } : now.txs,
       resume: phase === 'open' && tx && bounty ? { bounty, openTx: tx } : now.resume,
     }))
+  }
+  // The browser asks before the tab is closed or reloaded, whichever page the visitor looks at.
+  const ask = (event: BeforeUnloadEvent) => event.preventDefault()
+  window.addEventListener('beforeunload', ask)
   try {
     const payout = await tryItNow(onProgress, name, steps, get().resume)
-    const seconds = Math.round((performance.now() - pressed) / 1000)
+    const seconds = goesOn ? undefined : Math.round((performance.now() - pressed) / 1000)
     set((now) => ({ ...now, state: 'paid', payout, seconds, resume: undefined }))
     solved.set((now) => ({ ...now, [name]: payout.bounty }))
   } catch (error) {
     const failed = failure(error)
     set((now) => ({ ...now, state: 'failed', failed, resume: resumeAfter(now, failed) }))
+  } finally {
+    window.removeEventListener('beforeunload', ask)
   }
 }
 

@@ -14,7 +14,8 @@ export function Elsewhere({ bounty: { id, offer }, steps }: { bounty: Bounty; st
   const { value: all } = useLoad(allBounties)
   const [results, setResults] = useState<{ bounty: Bounty; text: string; works: boolean }[] | null>(null)
   const { busy, failed, run } = useAction()
-  const others = (all ?? []).filter((b) => b.id !== id && b.status === 'Open' && b.offer.target === offer.target).slice(0, MOST)
+  const same = (all ?? []).filter((b) => b.id !== id && b.status === 'Open' && b.offer.target === offer.target)
+  const others = same.slice(0, MOST) // the list starts with the newest
   if (others.length === 0) return null
 
   const look = () =>
@@ -29,8 +30,9 @@ export function Elsewhere({ bounty: { id, offer }, steps }: { bounty: Bounty; st
   return (
     <Card title="The same attack elsewhere">
       <p>
-        {others.length === 1 ? 'Another open bounty has' : `${others.length} other open bounties have`} the same contract. Each reward is paid on
+        {same.length === 1 ? 'Another open bounty has' : `${same.length} other open bounties have`} the same contract. Each reward is paid on
         its own, so the attack has to be sealed there too. After your strike here everyone can read it.
+        {same.length > MOST && ` Only the newest ${MOST} are rehearsed.`}
       </p>
       {!results && (
         <Button quiet busy={busy !== null} onClick={look}>

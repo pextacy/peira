@@ -77,7 +77,7 @@ There are three kinds of rule: *no profit*, *solvent* (the contract holds at lea
 - **One moment in time.** Bugs that need days to pass can't be shown.
 - **One contract, one transaction.** The contract has to work alone, and an attack has at most 12 steps.
 - **Simple values only.** Peira can fill in the addresses of a trial, amounts (i128) and numbers (u32). A contract whose constructor needs anything else can't be posted, and a function that needs anything else can't be a step. The play coin can only be transferred; it has no allowances.
-- **Records end.** The network archives a bounty that nobody touches for about 90 days. If testnet is reset, everything has to be deployed again.
+- **Records end.** The network archives a bounty about 90 days after it was opened. A seal or a notice in its last 30 days keeps it for 90 more. If testnet is reset, everything has to be deployed again.
 
 ## What is unfinished
 - There is no public website yet. A [two-minute demo video](docs/peira-demo.mp4), without sound, is in this repo.
@@ -91,7 +91,7 @@ Peira was made for Stellar Hacks: Full Orbit. All work on it dates from 24 Decem
 - the first try on testnet, with a [paid attack](https://stellar.expert/explorer/testnet/tx/b38976d6f87cbbc0813ce1b659271c669dbd092cc5b3bedcfb75757e6339ed40) by an early version
 - the arena with its actor and coin, five example contracts and one checker
 - the app
-- the deploy and demo scripts, 50 contract tests, 40 app tests and 67 browser tests
+- the deploy and demo scripts, 50 contract tests, 76 app tests and 107 browser tests
 - [170 additions to the app](docs/FEATURES.md): 85 on 26 December and 85 on 27 December
 
 ## License

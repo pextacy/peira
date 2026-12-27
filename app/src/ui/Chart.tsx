@@ -1,6 +1,6 @@
 import { type PointerEvent, useState } from 'react'
 import type { Moment, Step } from '../chain/types'
-import { coins } from './format'
+import { coins, tick } from './format'
 
 const people = [
   ['hunter', 'Hunter'],
@@ -13,9 +13,6 @@ const LEFT = 64
 const RIGHT = 16
 const TOP = 26
 const BOTTOM = 34
-
-/** 1,000 → "1,000", 25,000 → "25K". */
-const tick = (n: number) => (n < 10_000 ? n.toLocaleString('en-US') : new Intl.NumberFormat('en-US', { notation: 'compact' }).format(n))
 
 /** A round number at or above the largest balance. */
 function roundUp(n: number): number {
@@ -53,7 +50,7 @@ export function BalanceChart({ steps, moments, breakAt }: { steps: readonly Step
         aria-label={`Balances after every step. At the end: ${people.map(([key, who]) => `${who} ${coins(moments.at(-1)![key])}`).join(', ')}.`}
         onPointerMove={find}
         onPointerDown={find}
-        onPointerLeave={() => setAt(null)}
+        onPointerLeave={(event) => event.pointerType !== 'touch' && setAt(null)} // a finger always leaves when it lifts
       >
         {[0, top / 2, top].map((n) => (
           <g key={n}>

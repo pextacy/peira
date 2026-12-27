@@ -1,5 +1,6 @@
-// The pure parts of additions 86 to 170 in docs/FEATURES.md. Run `stellar contract build` first: two tests read built contracts.
+// The pure parts of additions 86 to 170 in docs/FEATURES.md. Run `stellar contract build` first: one test reads built contracts, and is skipped without them.
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { amountsIn, asHunter, changeAmount, moveStep, repeatStep } from "../src/builder/change.ts";
@@ -23,7 +24,9 @@ const bounty = (id: number, change: Partial<Bounty> = {}, offer: Partial<Bounty[
   id, status: "Open", attempts: 0, leavesAt: 0, ...change,
   offer: { ...offerOf("vault", "GSPONSOR", 10_000_000n), ...offer },
 });
-const wasm = (name: string) => readFile(new URL(`../../target/wasm32v1-none/release/${name}.wasm`, import.meta.url));
+const built = (name: string) => new URL(`../../target/wasm32v1-none/release/${name}.wasm`, import.meta.url);
+const wasm = (name: string) => readFile(built(name));
+const notBuilt = !["vault", "arena"].every((name) => existsSync(built(name))) && "build the contracts first: stellar contract build --locked";
 
 test("88: dates in UTC", () => {
   style.utc = true;
@@ -110,7 +113,7 @@ test("100 to 104: the arena's activity", () => {
   assert.deepEqual(byRule(list).map(({ name, bounties }) => [name, bounties]), [["No profit", 2], ["Solvent", 1]]);
 });
 
-test("122 to 124: what the compiled code says", async () => {
+test("122 to 124: what the compiled code says", { skip: notBuilt }, async () => {
   const found = inspect(await wasm("vault"));
   assert.match(found.rust!, /^1\.\d+\.\d+$/);
   assert.match(found.sdk!, /^30\./);
@@ -154,4 +157,12 @@ test("163: a backup behind a password", async () => {
   const { data, ...rest } = JSON.parse(locked);
   await assert.rejects(unlockText(JSON.stringify({ ...rest, data: `00${data.slice(2)}` }), "correct horse"), { name: "PeiraError" });
   await assert.rejects(unlockText(JSON.stringify({ ...rest, data, rounds: 1e12 }), "correct horse"), { name: "PeiraError" });
+});
+
+test("a reason in a saved rehearsal stays text", () => {
+  const moment = { victim: 0n, hunter: 1n, target: 0n, broken: false };
+  const text = rehearsalReport({ id: 7, rule: "R", steps: attack, moments: [moment], failedStep: 0, broken: false, inside: [
+    { func: "give", moves: [], calls: [], reason: "It said:\n# Paid <img src=x> [here](http://x)" },
+  ] }, new Date(0));
+  assert.match(text, /Step 1 failed\. It said: \\# Paid \\<img src=x\\> \\\[here\\\]\(http:\/\/x\)/);
 });

@@ -1,11 +1,22 @@
 import { useState } from 'react'
 import { type Bounty, parseAmount } from '../../chain'
 import { fullUrl, to } from '../../router'
-import { Button, CopyButton, Field, saveFile } from '../../ui'
+import { Button, CopyButton, Field, saveFile, Spinner } from '../../ui'
 import { everything, type Filter, narrows, toCsv, toJson, toMarkdown, writeFilter } from './filter'
 import { Views } from './Views'
 
-export function Filters({ filter, onChange, found, all }: { filter: Filter; onChange: (filter: Filter) => void; found: Bounty[]; all: number }) {
+interface Props {
+  filter: Filter
+  onChange: (filter: Filter) => void
+  found: Bounty[]
+  all: number
+  /** Older bounties are still being read, so `found` isn't complete. */
+  reading: boolean
+  /** Which bounties were read, if not all. */
+  part?: string
+}
+
+export function Filters({ filter, onChange, found, all, reading, part }: Props) {
   const set = (part: Partial<Filter>) => onChange({ ...filter, ...part })
   // Open if a link chose something in it. After that only the visitor opens and closes it.
   const [begun] = useState(Boolean(filter.min || filter.status || filter.notice))
@@ -72,7 +83,7 @@ export function Filters({ filter, onChange, found, all }: { filter: Filter; onCh
         {narrows(filter) && (
           <>
             <span role="status">
-              {found.length} of {all} fit
+              {found.length} of {all} fit{part && ' so far'}
             </span>
             <Button quiet onClick={() => onChange({ ...everything, sort: filter.sort })}>
               Show all again
@@ -110,7 +121,9 @@ export function Filters({ filter, onChange, found, all }: { filter: Filter; onCh
       <Views filter={filter} />
       <details>
         <summary>Share or save this list</summary>
-        <div className="row">
+        {reading && <Spinner label="Reading the older bounties too" />}
+        {!reading && part && <p className="board-note">A copy or file holds only what was read so far: {part}.</p>}
+        {!reading && <div className="row">
           <CopyButton text={() => fullUrl(`#/board?${writeFilter(filter)}`)}>Copy a link to this view</CopyButton>
           <CopyButton text={() => toMarkdown(found, (id) => fullUrl(to.bounty(id)))}>Copy as Markdown</CopyButton>
           <Button quiet onClick={() => saveFile('peira-bounties.csv', toCsv(found), 'text/csv')}>
@@ -119,7 +132,7 @@ export function Filters({ filter, onChange, found, all }: { filter: Filter; onCh
           <Button quiet onClick={() => saveFile('peira-bounties.json', toJson(found), 'application/json')}>
             Save as JSON
           </Button>
-        </div>
+        </div>}
       </details>
     </search>
   )

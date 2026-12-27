@@ -1,0 +1,55 @@
+name: Tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  app:
+    # Each Node brings another npm, and they are not equally strict about the lock file.
+    name: App, Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  contracts:
+    name: Contracts, and the app test that reads them
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          rustup toolchain install 1.96.0 --profile minimal --target wasm32v1-none
+          rustup default 1.96.0
+      - uses: stellar/stellar-cli@v30.1.0
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-1.96.0-${{ hashFiles('**/Cargo.lock') }}
+      - run: stellar contract build --locked
+      - run: cargo test --locked
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci && npm test
+        working-directory: app

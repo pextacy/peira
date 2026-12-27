@@ -106,7 +106,7 @@ That leaves room for longer attacks and larger contracts.
 ## 10. Tests
 Commands are in [AGENTS.md](../AGENTS.md).
 - **Contracts:** 47 tests for the arena and 3 for the coin. They run the built wasm files on a simulated network. They cover each rule at its limit, unfair scenes, copied attacks, withdrawal during an attack, one payment only, and a target and a checker that misbehave on purpose. One of the 47 compares the build with the deployment and runs only on request.
-- **App:** 40 tests, for the fingerprint, the approvals, reading amounts, what the app says when sending fails, files and links that come from outside, and the board's filters.
+- **App:** 76 tests, for the fingerprint, the approvals, reading amounts, what the app says when sending fails, files and links that come from outside, and the board's filters.
 - **In a browser:** `npm run test:browser` in `app/`. It opens the pages against live testnet, solves level 1 in a rehearsal, checks the width of a phone, and breaks a vault for a real payout. It also uses each of the 170 additions in [FEATURES.md](FEATURES.md), and takes one bounty from the opening over the notice to the payout.
 - **On testnet:** `scripts/demo.sh`, and in `app/` `npm run prove` and `npm run prove:usdc`, which pays a reward in USDC. `node scripts/withdraw-proof.mjs` announces a withdrawal, and completes it when run again after a day. Both halves have run: [the withdrawal](https://stellar.expert/explorer/testnet/tx/0598e69a04786f34ce410698a91386f0cc3001682f1b86e26340d4c77abbaae7).
 - **By hand, not in the repo:** connections lost while something is being sent, and a stand-in for a wallet.

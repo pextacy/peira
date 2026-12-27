@@ -1,45 +1,39 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArgsBuilder, StepBuilder, stepProblem, suggestScene } from '../builder'
 import {
-  type Account, getBounty, type Offer, open, parseAmount, termsOf, tokenSymbol, type TokenSymbol, writeTerms,
+  type Account, getBounty, type Offer, open, parseAmount, PeiraError, termsOf, tokenSymbol, type TokenSymbol, writeTerms,
 } from '../chain'
-import { queryOf, setQuery, useHash } from '../router'
+import { parse, queryOf, setQuery, useHash } from '../router'
 import { Button, Card, Facts, Field, Notice, Page, Reward, ruleText, saveFile, Spinner, units } from '../ui'
 import { CodeFile } from './open/CodeFile'
 import { Fit } from './open/Fit'
 import { type Code, codeChanges, emptyForm, type Form, formFromTerms, loadForm, missing, readCode, readPurse, same, saveForm, tryOpening, writeForm } from './open/form'
 import { AlreadyPosted, CommandLine, LeftAfter } from './open/Before'
-import { type Done, Opened } from './open/Opened'
+import { Opened } from './open/Opened'
 import { Payer } from './open/Payer'
 import { RuleFields } from './open/RuleFields'
+import { keptRun, type NotOpened, type Run } from './open/run'
 import { Start } from './open/Start'
-import { Failed, type Failure, failure, useAction } from './shared/failure'
+import { forgetBounties } from './shared/everything'
+import { Failed, failure, useAction } from './shared/failure'
 import { kept, useKept } from './shared/kept'
-import { useStayHere } from './shared/load'
 import { useWallet, WalletPicker } from './shared/wallet'
 import './open/open.css'
-
-type Run =
-  | { at: 'form'; failure?: Failure }
-  | { at: 'trying'; doing: string }
-  /** The opening worked in a simulation, with exactly this offer. */
-  | { at: 'ready'; offer: Offer; fee: bigint; failure?: Failure }
-  | { at: 'opening'; offer: Offer; fee: bigint }
-  | { at: 'open'; done: Done }
 
 // Kept, so that a look at another page loses neither the form nor an opening that is on its way. The
 // form also survives a reload.
 const keptForm = kept('open:form', loadForm() ?? emptyForm)
 const keptAccount = kept<Account | null>('open:account', null)
-const keptRun = kept<Run>('open:run', { at: 'form' })
 
 function startOver() {
   keptForm.set(emptyForm)
   keptRun.set({ at: 'form' })
 }
 
-function failureTitle(at: 'form' | 'ready', { tx }: Failure): string {
-  if (tx) return 'Testnet didn’t confirm it. Look it up before you try again'
+const reason = (error: unknown): NotOpened => ({ ...failure(error), pending: error instanceof PeiraError && error.pending })
+
+function failureTitle(at: 'form' | 'ready', { pending }: NotOpened): string {
+  if (pending) return 'Testnet didn’t confirm it. Look it up before you try again'
   return at === 'form' ? 'The opening doesn’t work yet' : 'The bounty wasn’t opened'
 }
 
@@ -53,15 +47,19 @@ export default function Open() {
   const [form, setForm] = useKept(keptForm)
   const [chosen, setAccount] = useKept(keptAccount)
   const { wallet } = useWallet()
-  // It may have been disconnected on another page.
-  const account = chosen?.kind === 'wallet' && !wallet ? null : chosen
-  const [run, setRun] = useKept(keptRun)
+  // It may have been disconnected or replaced on another page.
+  const account = chosen?.kind === 'wallet' ? wallet : chosen
+  const [last, setRun] = useKept(keptRun)
+  // A try counts only for the account that it was made for.
+  const run = useMemo<Run>(
+    () => (last.at === 'ready' && last.offer.sponsor !== account?.address ? { at: 'form', failure: last.failure } : last),
+    [last, account?.address],
+  )
   const [editing, setEditing] = useState(false)
   const [changes, setChanges] = useState<string[] | null>(null)
   const [leaving, setLeaving] = useState(false)
   const summary = useRef<HTMLDivElement>(null)
 
-  useStayHere(run.at === 'opening')
   useEffect(() => saveForm(form), [form])
 
   // The address can name a bounty to start from.
@@ -69,10 +67,21 @@ export default function Open() {
   const like = Number(queryOf(useHash()).get('like')) || null
   useEffect(() => {
     if (!like || run.at === 'opening') return
+    // Otherwise the page would go on saying that the earlier bounty is open.
+    if (run.at === 'open') setRun({ at: 'form' })
+    let current = true
     void filling.run('like', async () => {
-      const { offer } = await getBounty(like)
-      fillIn(await formFromTerms(termsOf(offer)))
+      try {
+        const { offer } = await getBounty(like)
+        const next = await formFromTerms(termsOf(offer))
+        if (current) fillIn(next)
+      } catch (error) {
+        if (current) throw error
+      }
     })
+    return () => {
+      current = false
+    }
   }, [like])
 
   // The pressed button was replaced or switched off, so a keyboard continues at the result.
@@ -87,15 +96,21 @@ export default function Open() {
     setRun({ at: 'form' })
   }
 
+  /** What was still loading when the reward was sent off must not replace the form of that opening. */
+  const tooLate = () => keptRun.get().at === 'opening'
+
   /** The whole form at once. */
   function fillIn(next: Form) {
+    if (tooLate()) return
     setForm(next)
     setChanges(null)
     setRun({ at: 'form' })
-    setQuery(new URLSearchParams()) // so that a reload doesn't undo later changes
+    // So that a reload doesn't undo later changes. The visitor may be on another page by now.
+    if (parse(window.location.hash).page === 'open') setQuery(new URLSearchParams())
   }
 
   const useCode = (code: Code) => {
+    if (tooLate()) return
     setChanges(form.contract && codeChanges(form.contract, code))
     change({
       contract: code,
@@ -110,25 +125,35 @@ export default function Open() {
   }
 
   async function tryIt(payer: Account) {
+    // Another form may be filled in meanwhile. Then this try says nothing about what is on the screen.
+    const report: typeof setRun = (next) => keptForm.get() === form && setRun(next)
     setRun({ at: 'trying', doing: 'Starting' })
     try {
-      const { offer, fee } = await tryOpening(payer, form, (doing) => setRun({ at: 'trying', doing }))
-      setRun({ at: 'ready', offer, fee })
+      const { offer, fee } = await tryOpening(payer, form, (doing) => report({ at: 'trying', doing }))
+      report({ at: 'ready', offer, fee })
     } catch (error) {
-      setRun({ at: 'form', failure: failure(error) })
+      report({ at: 'form', failure: reason(error) })
     }
   }
 
   async function openIt(payer: Account, offer: Offer, fee: bigint) {
     setRun({ at: 'opening', offer, fee })
+    // The browser asks before the tab is closed, also while the visitor looks at another page.
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', ask)
     try {
       const { value: id, tx } = await open(payer, offer)
+      forgetBounties()
       setRun({ at: 'open', done: { id, tx, reward: offer.reward, token: tokenSymbol(offer.token), payer: payer.kind, rule: ruleText(offer.rule) } })
-      saveForm(emptyForm)
+      setForm(emptyForm)
+      setChanges(null)
+      saveForm(emptyForm) // this page may be gone by now
     } catch (error) {
-      const failed = failure(error)
+      const failed = reason(error)
       // With a transaction on its way, a second press could lock a second reward.
-      setRun(failed.tx ? { at: 'form', failure: failed } : { at: 'ready', offer, fee, failure: failed })
+      setRun(failed.pending ? { at: 'form', failure: failed } : { at: 'ready', offer, fee, failure: failed })
+    } finally {
+      window.removeEventListener('beforeunload', ask)
     }
   }
 
@@ -186,7 +211,7 @@ export default function Open() {
               onChange={useCode}
             />
             <Start onForm={fillIn} onCode={useCode} />
-            {filling.busy && <Spinner label={`Filling in the terms of bounty ${like}`} />}
+            {like && filling.busy && <Spinner label={`Filling in the terms of bounty ${like}`} />}
             <Failed title="The terms couldn’t be filled in" failure={filling.failed} />
             {changes && (
               <Notice title={changes.length ? 'Compared with the file before' : 'The same code as before'}>

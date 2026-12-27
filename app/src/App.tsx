@@ -1,5 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
 import { parse, pathOf, to, useHash, type Route } from './router'
+import { useKeptFocus } from './shell/focus'
+import { keepKnown } from './shell/heard'
 import { Offline, SettingsBar, useShell, Windows } from './shell/Shell'
 import { useKept } from './pages/shared/kept'
 import { watched } from './pages/shared/watched'
@@ -16,7 +18,8 @@ const Help = lazy(() => import('./pages/Help'))
 const Network = lazy(() => import('./pages/Network'))
 
 // Only for people who watch something, because it needs the Stellar SDK on every page.
-const WatchNews = lazy(() => import('./shell/WatchNews'))
+// If it doesn’t load, only the news is missing.
+const WatchNews = lazy(() => import('./shell/WatchNews').catch(() => ({ default: () => <></> })))
 
 const nav = [
   { page: 'home', href: to.home, label: 'Try it' },
@@ -43,6 +46,9 @@ export default function App() {
     window.scrollTo(0, 0)
     main.current?.focus({ preventScroll: true })
   }, [hash])
+
+  useEffect(() => keepKnown(watching), [watching])
+  useKeptFocus()
 
   return (
     <>

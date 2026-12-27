@@ -46,6 +46,8 @@ We built with Rust 1.96.0 and Stellar CLI 30.1.0. Other versions can give other 
 cd app && npm ci && npm test && npm run build
 ```
 
+One test reads the built contracts. It is skipped until you have built them. GitHub runs all of this for every push (`.github/workflows/test.yml`), but not the tests that need testnet.
+
 These need testnet, and also run in `app/`:
 - `npm run test:browser` tests the pages in a real browser, with one real payout. Before the first time, run `npx playwright install chromium`.
 - `npm run prove` checks the app's chain code with real transactions. `npm run prove:usdc` does it with a reward in USDC.

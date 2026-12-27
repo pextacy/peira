@@ -1,5 +1,5 @@
 // Steps and rules in plain words. No React here, so that files and tests can use them too.
-import type { Arg, Offer, Rule, Step } from '../chain/types.ts'
+import type { Arg, Moment, Offer, Rule, Step } from '../chain/types.ts'
 import { coinCount, coins } from './format.ts'
 
 const names = { Victim: 'victim', Hunter: 'hunter', Target: 'contract', Coin: 'coin' }
@@ -29,6 +29,17 @@ export const sentences = (steps: readonly Step[], who = 'hunter') =>
   steps
     .map((step, i) => `${i + 1}. The ${who} calls ${callText(step)}.${BigInt(step.spend) > 0n ? ` The contract may take ${coinCount(step.spend)}.` : ''}`)
     .join('\n')
+
+/** The last line of a record whose attack stopped. `failed` is the step that failed, counted from 0. */
+export function stoppedText(moments: readonly Moment[], failed: number, steps: number): string {
+  const skipped = steps - failed - 1
+  const end = moments.at(-1)?.broken
+    ? `The rule was broken when step ${failed + 1} failed. An attack with a failed step doesn’t count, so try ending it after step ${failed}.`
+    : moments.some(({ broken }) => broken)
+      ? 'The rule held when the attack stopped.'
+      : 'Nothing was broken.'
+  return skipped > 0 ? `${skipped} later ${skipped === 1 ? 'step' : 'steps'} not run. ${end}` : end
+}
 
 /** What two offers don't have in common. The sponsor isn't part of the terms. */
 export function differences(a: Offer, b: Offer, amount: (offer: Offer) => string): { what: string; a: string; b: string }[] {

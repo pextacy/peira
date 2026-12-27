@@ -1,9 +1,10 @@
 // The longer paths, with progress: an attack from seal to payout, and the one-press try-out.
 import { fund, throwaway } from "./account.ts";
 import { balanceOf, getBounty, getSeal, getTrial, open, openedBy, rehearse, seal, sleep, strike } from "./client.ts";
-import { fingerprint, randomHex } from "./encode.ts";
+import { fingerprint, randomHex, steps as encoded } from "./encode.ts";
 import { ArenaError, OutsideError, PeiraError } from "./errors.ts";
 import { type ExampleName, getExample, offerOf } from "./examples.ts";
+import { getBountyTxs } from "./history.ts";
 import { load, save } from "./storage.ts";
 import type { Account, OnProgress, SealedAttack, Step, Trial } from "./types.ts";
 
@@ -25,6 +26,15 @@ export const allSealed = (): SealedAttack[] => stored();
 
 /** Drops a sealed attack from this tab. Its seal stays on chain, but without the steps and the salt it is of no use. */
 export const forgetSealed = (attack: SealedAttack): void => forget(attack);
+
+/** Drops the attacks that these trials show as paid. Only the confirmation of their strike was lost. */
+export function forgetPaid(trials: Map<number, Trial>): void {
+  const paid = ({ id, hunter, steps }: SealedAttack) => {
+    const trial = trials.get(id);
+    return trial?.hunter === hunter && encoded(trial.steps).equals(encoded(steps));
+  };
+  stored().filter(paid).forEach(forget);
+}
 
 /** Looks whether the seal arrived. Its confirmation may have been lost. */
 async function confirm(attack: SealedAttack): Promise<SealedAttack | null> {
@@ -68,9 +78,13 @@ async function sendSeal(hunter: Account, attack: SealedAttack, after?: number): 
     keep(sealed);
     return sealed;
   } catch (error) {
-    // An earlier try arrived after all.
-    const sealed = refusedWith(error, ArenaError.AlreadySealed) && (await confirm(attack));
-    if (sealed) return sealed;
+    if (refusedWith(error, ArenaError.AlreadySealed)) {
+      // An earlier try arrived after all.
+      const sealed = await confirm(attack);
+      if (sealed) return sealed;
+    } else if (!attack.sealTx && !(error instanceof PeiraError && error.pending)) {
+      forget(attack); // no seal of it can arrive any more, so nobody can strike with it
+    }
     throw error;
   }
 }
@@ -170,8 +184,26 @@ export async function tryItNow(
   const { value: bounty, tx: openTx } = opened;
   onProgress({ phase: "open", tx: openTx, bounty });
 
+  // An earlier try may have been paid, and only its confirmation was lost.
+  const trial = earlier ? await getTrial(bounty) : null;
+  if (trial?.hunter === hunter.address) {
+    const paid = await paidBefore(bounty, trial);
+    onProgress({ phase: "done", tx: paid.tx, bounty });
+    return { ...paid, value: trial, bounty, openTx, reward: TRY_REWARD };
+  }
+
   const attack = await sealAttack(hunter, bounty, steps, onProgress, { after: opened.ledger });
   const struck = await strikeSealed(hunter, attack, onProgress);
   onProgress({ phase: "done", tx: struck.tx, bounty });
   return { ...struck, bounty, openTx, sealTx: attack.sealTx, reward: TRY_REWARD };
+}
+
+/** The transactions of a strike that has paid. This tab may have forgotten the attack since. */
+async function paidBefore(bounty: number, trial: Trial): Promise<{ tx: string; sealTx: string }> {
+  const kept = stored().find((a) => a.id === bounty && a.hunter === trial.hunter && a.strikeTx);
+  const found = await getBountyTxs(bounty);
+  const tx = found.strike ?? kept?.strikeTx;
+  if (!tx) throw new PeiraError("The hunter was paid already, but the transaction can't be looked up right now. Try again in a minute.");
+  forgetPaid(new Map([[bounty, trial]]));
+  return { tx, sealTx: found.seal ?? kept?.sealTx ?? "" };
 }

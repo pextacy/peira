@@ -49,16 +49,17 @@ export function Checks({ bounty: { id }, trial, strike }: { bounty: Bounty; tria
   )
 }
 
-export function Keep({ bounty, trial, words, txs }: { bounty: Bounty; trial: Trial; words: { rule: string; why: string }; txs?: Links }) {
+export function Keep({ bounty, trial, words, txs, looking }: { bounty: Bounty; trial: Trial; words: { rule: string; why: string }; txs?: Links; looking: boolean }) {
   const { id } = bounty
   const url = fullUrl(to.trial(id))
   return (
     <div className="row no-print">
       <CopyButton text={url}>Copy the link</CopyButton>
-      <Button quiet onClick={() => saveFile(`peira-trial-${id}.md`, reportOf(bounty, trial, words, txs, url), 'text/markdown')}>
+      {/* Both files name the transactions, so they wait for them. */}
+      <Button quiet disabled={looking} onClick={() => saveFile(`peira-trial-${id}.md`, reportOf(bounty, trial, words, txs, url), 'text/markdown')}>
         Save a report
       </Button>
-      <Button quiet onClick={() => saveFile(`peira-trial-${id}.json`, recordOf(bounty, trial, txs), 'application/json')}>
+      <Button quiet disabled={looking} onClick={() => saveFile(`peira-trial-${id}.json`, recordOf(bounty, trial, txs), 'application/json')}>
         Save the data
       </Button>
       <Button quiet onClick={() => window.print()}>

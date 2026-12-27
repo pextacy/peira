@@ -5,6 +5,9 @@ import { fullUrl, pathOf, queryOf, setQuery, useHash } from '../../router'
 import { ago, Button, CopyButton, Field, FileButton, Notice, saveFile, sentences, StepList } from '../../ui'
 import { Failed, useAction } from './failure'
 import { kept, useKept } from './kept'
+import { readSmall } from './readSmall'
+
+export { readSmall }
 
 interface Draft {
   name: string
@@ -17,7 +20,8 @@ interface Draft {
 
 const drafts = kept<Draft[]>('drafts', [], { device: true })
 
-export function AttackTools({ steps, target, onLoad }: { steps: Step[]; target: string; onLoad: (steps: Step[]) => void }) {
+/** While `disabled` nothing can be loaded, but what is typed stays. */
+export function AttackTools({ steps, target, disabled, onLoad }: { steps: Step[]; target: string; disabled: boolean; onLoad: (steps: Step[]) => void }) {
   const [text, setText] = useState('')
   const [add, setAdd] = useState(false)
   const { failed, run } = useAction()
@@ -48,7 +52,7 @@ export function AttackTools({ steps, target, onLoad }: { steps: Step[]; target: 
             <p className="small muted">Whoever gets the text, the file or the link can use your attack before you do.</p>
           </>
         )}
-        <Drafts steps={steps} target={target} onLoad={onLoad} />
+        <Drafts steps={steps} target={target} disabled={disabled} onLoad={onLoad} />
         <Field label="Load an attack from text" hint="The JSON that Peira copies or saves. You can undo loading it.">
           {(p) => <textarea {...p} rows={3} value={text} spellCheck={false} className="mono" onChange={(e) => setText(e.target.value)} />}
         </Field>
@@ -59,10 +63,10 @@ export function AttackTools({ steps, target, onLoad }: { steps: Step[]; target: 
           </label>
         )}
         <div className="row">
-          <Button quiet disabled={!text.trim()} onClick={() => load('text', async () => text)}>
+          <Button quiet disabled={disabled || !text.trim()} onClick={() => load('text', async () => text)}>
             Load the text
           </Button>
-          <FileButton accept=".json,application/json" onFile={(file) => load('file', () => readSmall(file))}>
+          <FileButton accept=".json,application/json" disabled={disabled} onFile={(file) => load('file', () => readSmall(file))}>
             Load a file
           </FileButton>
         </div>
@@ -72,13 +76,7 @@ export function AttackTools({ steps, target, onLoad }: { steps: Step[]; target: 
   )
 }
 
-/** The text of a file that should be short. */
-export async function readSmall(file: File): Promise<string> {
-  if (file.size > 200_000) throw new PeiraError('This file is too large to be one of Peira’s.')
-  return file.text()
-}
-
-function Drafts({ steps, target, onLoad }: { steps: Step[]; target: string; onLoad: (steps: Step[]) => void }) {
+function Drafts({ steps, target, disabled, onLoad }: { steps: Step[]; target: string; disabled: boolean; onLoad: (steps: Step[]) => void }) {
   const [all, setAll] = useKept(drafts)
   const [name, setName] = useState('')
   const mine = all.filter((draft) => draft.target === target)
@@ -112,7 +110,7 @@ function Drafts({ steps, target, onLoad }: { steps: Step[]; target: string; onLo
                 </span>
               </span>
               <span className="row">
-                <Button quiet aria-label={`Load ${draft.name}`} onClick={() => onLoad(draft.steps)}>
+                <Button quiet disabled={disabled} aria-label={`Load ${draft.name}`} onClick={() => onLoad(draft.steps)}>
                   Load
                 </Button>
                 <Button quiet aria-label={`Delete ${draft.name}`} onClick={() => setAll((now) => now.filter((d) => d.target !== target || d.name !== draft.name))}>
@@ -127,8 +125,8 @@ function Drafts({ steps, target, onLoad }: { steps: Step[]; target: string; onLo
   )
 }
 
-/** An attack that came with the address. It is only loaded if the visitor wants it. */
-export function AttackFromLink({ onLoad }: { onLoad: (steps: Step[]) => void }) {
+/** An attack that came with the address. It is only loaded if the visitor wants it, and not while `disabled`. */
+export function AttackFromLink({ disabled, onLoad }: { disabled?: boolean; onLoad: (steps: Step[]) => void }) {
   const query = queryOf(useHash())
   const packed = query.get('attack')
   if (!packed) return null
@@ -157,6 +155,7 @@ export function AttackFromLink({ onLoad }: { onLoad: (steps: Step[]) => void }) 
       <div className="row">
         <Button
           quiet
+          disabled={disabled}
           onClick={() => {
             onLoad(steps)
             done()

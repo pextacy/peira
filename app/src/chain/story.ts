@@ -36,7 +36,9 @@ function read({ event }: xdr.DiagnosticEvent): Event {
 /** `copies` are the contracts of this trial, in the order of encode.copies(). */
 export function storyOf(sim: rpc.Api.SimulateTransactionSuccessResponse, copies: string[], arena: string): Inside[] {
   try {
-    return tell((sim.events ?? []).map(read), copies, arena);
+    // Contracts can publish events that look like the network's own reports, but not of its type.
+    const reports = (sim.events ?? []).filter(({ event }) => event.type.name === "diagnostic");
+    return tell(reports.map(read), copies, arena);
   } catch {
     return []; // Only an addition: the result of the rehearsal doesn’t depend on it.
   }
@@ -53,6 +55,7 @@ function tell(events: Event[], copies: string[], arena: string): Inside[] {
   let now: Inside | null = null;
   let open: Move[] = []; // transfers that haven’t returned yet
   let errors: Event[] = [];
+  let caught: Event[] = []; // errors that a contract was handed back, and could deal with
 
   for (const event of events) {
     const [kind, callee, func] = event.topics;
@@ -64,6 +67,7 @@ function tell(events: Event[], copies: string[], arena: string): Inside[] {
         steps.push(now);
         open = [];
         errors = [];
+        caught = [];
         continue;
       }
     }
@@ -80,9 +84,15 @@ function tell(events: Event[], copies: string[], arena: string): Inside[] {
     } else if (kind === "error") {
       if (event.by === arena) {
         now.moves = [];
-        now.reason = whyFailed(now.func, errors, coin!, target!, who);
+        now.reason = whyFailed(now.func, errors.length ? errors : caught, coin!, target!, who);
         now = null;
-      } else errors.push(event);
+      } else {
+        errors.push(event);
+        if (Array.isArray(event.data) && event.data[0] === "contract try_call failed") {
+          caught = errors;
+          errors = [];
+        }
+      }
     }
   }
   return steps;

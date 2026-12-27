@@ -47,11 +47,14 @@ export function StepBuilder({
   const [opened, setOpen] = useState<{ at: number; func: FuncSpec; isNew: boolean } | null>(null)
   /** Where the next new step goes, if not at the end. */
   const [before, setBefore] = useState<number | null>(null)
+  // It is only a number, so it means another step as soon as the list changes.
+  useEffect(() => setBefore(null), [steps])
   const place = before !== null && before < steps.length ? before : steps.length
   const [search, setSearch] = useState('')
   const [comments, setComments] = useKept(withComments)
   // The page may have changed the steps or the contract in the meantime.
-  const open = opened && opened.at <= steps.length && funcs.some((f) => f.name === opened.func.name) ? opened : null
+  const fits = opened && (opened.at < steps.length || (opened.isNew && opened.at === steps.length))
+  const open = opened && fits && funcs.some((f) => f.name === opened.func.name) ? opened : null
   const editing = open !== null
   useEffect(() => void onEditing?.(editing), [editing])
   const [said, setSaid] = useState('')

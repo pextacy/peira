@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { type Bounty, getTrial, tokenSymbol } from '../../chain'
 import { to } from '../../router'
 import { AddressLink, Arrived, ButtonLink, Card, Reward, TxLink } from '../../ui'
@@ -22,6 +22,24 @@ export function PaidCard({ bounty: { id, offer }, paid }: { bounty: Bounty; paid
         <ButtonLink href={to.trial(id)}>See the trial</ButtonLink>
       </Card>
     </Arrived>
+  )
+}
+
+/**
+ * The end of a bounty while its page is open. It takes the focus like `Arrived`, but nobody asked for it:
+ * whoever is writing or has a window open keeps the focus, and `onQuiet` has to tell them.
+ */
+export function ClosedNow({ bounty, onQuiet }: { bounty: Bounty; onQuiet: () => void }) {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (document.activeElement?.matches('input, select, textarea') || document.querySelector('dialog[open]')) return onQuiet()
+    box.current?.focus({ preventScroll: true })
+    box.current?.scrollIntoView({ block: 'center' })
+  }, [])
+  return (
+    <div ref={box} tabIndex={-1} className="stack target">
+      <ClosedCard bounty={bounty} />
+    </div>
   )
 }
 

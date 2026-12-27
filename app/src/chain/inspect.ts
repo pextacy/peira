@@ -16,14 +16,15 @@ export interface Inspection {
 /** Host functions by module and name, from env.json of soroban-env-common 30. Only those that tell a hunter something. */
 const known: [test: RegExp, what: string, matters: boolean][] = [
   [/^x\.4$/, "Reads the time", true],
-  [/^x\.3$/, "Reads the number of the ledger", true],
+  // x.8 gives the ledger plus a fixed setting of the network, which says the same.
+  [/^x\.[38]$/, "Reads the number of the ledger", true],
   [/^p\./, "Uses chance", true],
   [/^d\./, "Calls other contracts", false],
   [/^l\.[6j]$/, "Can replace its own code", true],
   [/^l\.[34ehi]$/, "Can make other contracts", false],
   [/^l\.5$/, "Can put new code on the network", false],
   [/^x\.1$/, "Writes events", false],
-  [/^c\.[0238AB]$/, "Checks signatures", false],
+  [/^c\.[023ABC]$/, "Checks signatures", false],
 ];
 
 export function inspect(wasm: Uint8Array): Inspection {

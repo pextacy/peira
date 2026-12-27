@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react'
-import { type Account, type Deed, isAccount, lastDeeds, parseAmount, removeFromDevice, sendXlm, throwaway } from '../../chain'
+import { type Account, canKeep, type Deed, isAccount, lastDeeds, parseAmount, PeiraError, removeFromDevice, sendXlm, throwaway } from '../../chain'
 import { to } from '../../router'
 import { addressNames, AddressLink, ago, Button, Card, date, Field, FileButton, Notice, saveFile, Spinner, TxLink } from '../../ui'
 import { readSmall } from '../shared/AttackTools'
-import { Failed, useAction } from '../shared/failure'
+import { Failed, failure, useAction } from '../shared/failure'
 import { useKept } from '../shared/kept'
 import { useLoad } from '../shared/load'
+import { paying } from './atWork'
 import { keepItems, keptParts, names, readDevice, writeDevice } from './device'
 
 const did: Record<string, string> = { open: 'opened', seal: 'sealed an attack on', strike: 'struck', announce: 'gave notice for', withdraw: 'withdrew' }
@@ -60,12 +61,14 @@ function DeedList({ address }: { address: string }) {
 }
 
 /** Test XLM from one of the accounts to any other. */
-export function Send({ wallet, onSent }: { wallet: Account | null; onSent: () => void }) {
+export function Send({ wallet }: { wallet: Account | null }) {
   const [from, setFrom] = useState('hunter')
   const [target, setTarget] = useState('')
   const [text, setText] = useState('10')
-  const [sent, setSent] = useState<string | null>(null)
-  const { busy, failed, run } = useAction()
+  // Kept, so that a look at another page neither offers the button again too early nor loses the result.
+  const [{ busy, tx, failed }, setPaying] = useKept(paying)
+  // The wallet may have been disconnected after it was chosen.
+  const sender = from === 'wallet' && !wallet ? 'hunter' : from
   const amount = parseAmount(text)
   const address = target.trim()
   return (
@@ -73,19 +76,21 @@ export function Send({ wallet, onSent }: { wallet: Account | null; onSent: () =>
       <p className="small muted">For example from a throwaway account to your wallet, or to somebody who needs some to begin.</p>
       <form
         className="stack"
-        onSubmit={(event) => {
+        onSubmit={async (event) => {
           event.preventDefault()
           if (!amount || !isAccount(address)) return
-          setSent(null)
-          void run('send', async () => {
-            setSent(await sendXlm(from === 'wallet' ? wallet! : throwaway(from as 'hunter' | 'sponsor'), address, amount))
-            onSent()
-          })
+          setPaying({ busy: true })
+          try {
+            const tx = await sendXlm(sender === 'wallet' ? wallet! : throwaway(sender as 'hunter' | 'sponsor'), address, amount)
+            setPaying({ busy: false, tx })
+          } catch (error) {
+            setPaying({ busy: false, failed: failure(error) })
+          }
         }}
       >
         <Field label="From">
           {(p) => (
-            <select {...p} value={from} onChange={(e) => setFrom(e.target.value)}>
+            <select {...p} value={sender} onChange={(e) => setFrom(e.target.value)}>
               <option value="hunter">Your hunter</option>
               <option value="sponsor">Your sponsor</option>
               {wallet && <option value="wallet">Your wallet</option>}
@@ -99,17 +104,17 @@ export function Send({ wallet, onSent }: { wallet: Account | null; onSent: () =>
           {(p) => <input {...p} value={text} inputMode="decimal" autoComplete="off" onChange={(e) => setText(e.target.value)} />}
         </Field>
         <div>
-          <Button quiet type="submit" busy={busy !== null} disabled={!amount || !isAccount(address)}>
+          <Button quiet type="submit" busy={busy} disabled={!amount || !isAccount(address)}>
             Send it
           </Button>
         </div>
       </form>
-      {sent && (
+      {tx && (
         <Notice kind="done" title="Sent">
-          <TxLink hash={sent} />
+          <TxLink hash={tx} />
         </Notice>
       )}
-      <Failed title="Nothing was sent" failure={failed} />
+      <Failed title={failed?.tx ? 'Testnet didn’t confirm it. Look it up before you send again' : 'Nothing was sent'} failure={failed} />
     </Card>
   )
 }
@@ -159,16 +164,18 @@ export function Names() {
 }
 
 /** Notes, names, saved attacks and settings: to another device, or away from this one. */
-export function Device() {
+export function Device({ working }: { working: boolean }) {
   const [file, setFile] = useState<Record<string, unknown> | null>(null)
   const [clearing, setClearing] = useState(false)
   const { failed, run } = useAction()
   const here = keptParts()
   // Everything in memory is about the old values, so the page begins again.
-  const begin = (change: () => void) => {
-    change()
-    window.location.reload()
-  }
+  const begin = (change: () => void) =>
+    run('change', async () => {
+      if (!canKeep('device')) throw new PeiraError('This browser doesn’t let Peira keep anything, so this can’t be done here.')
+      change()
+      window.location.reload()
+    })
   return (
     <Card title="Kept on this device">
       <p>{here.length ? `${here.join(', ')}.` : 'Nothing yet.'}</p>
@@ -179,25 +186,27 @@ export function Device() {
         </Button>
         <FileButton
           accept=".json,application/json"
+          disabled={working}
           onFile={(chosen) =>
             run('read', async () => {
               setFile(null)
-              setFile(readDevice(await readSmall(chosen)))
+              setFile(readDevice(await readSmall(chosen, 10_000_000)))
             })
           }
         >
           Load it from a file
         </FileButton>
-        <Button quiet disabled={!here.length} onClick={() => setClearing(true)}>
+        <Button quiet disabled={!here.length || working} onClick={() => setClearing(true)}>
           Delete it
         </Button>
       </div>
-      <Failed title="Not loaded" failure={failed} />
+      {working && <p className="small muted">Something is being sent. You can load or delete this when that has finished.</p>}
+      <Failed title={failed?.at === 'change' ? 'Not changed' : 'Not loaded'} failure={failed} />
       {file && (
         <Notice title="Replace what this device keeps?">
           <p>The file brings: {names(file).join(', ') || 'nothing'}. The same things that are here now are replaced.</p>
           <div className="row">
-            <Button quiet onClick={() => begin(() => keepItems(file))}>
+            <Button quiet disabled={working} onClick={() => begin(() => keepItems(file))}>
               Use the file
             </Button>
             <Button quiet onClick={() => setFile(null)}>
@@ -210,7 +219,7 @@ export function Device() {
         <Notice title="Delete all of this?">
           <p>Notes, names, saved attacks and settings are gone then, unless you save them first. Your accounts stay.</p>
           <div className="row">
-            <Button quiet onClick={() => begin(removeFromDevice)}>
+            <Button quiet disabled={working} onClick={() => begin(removeFromDevice)}>
               Delete all of it
             </Button>
             <Button quiet onClick={() => setClearing(false)}>

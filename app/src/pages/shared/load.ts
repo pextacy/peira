@@ -48,13 +48,3 @@ export function useRefresh(refresh: () => unknown, on: boolean) {
     return () => clearInterval(timer)
   }, [on])
 }
-
-/** Makes the browser ask before the tab is closed or reloaded. */
-export function useStayHere(on: boolean) {
-  useEffect(() => {
-    if (!on) return
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault()
-    window.addEventListener('beforeunload', ask)
-    return () => window.removeEventListener('beforeunload', ask)
-  }, [on])
-}

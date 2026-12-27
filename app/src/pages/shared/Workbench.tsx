@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { amountsIn, asHunter, changeAmount, readAmountText, StepBuilder, stepProblem, totalSpend } from '../../builder'
 import { getSpec, type Inside, maxInstructions, type Moment, type Rehearsal, rehearse, type Rule, type Step } from '../../chain'
-import { Arrived, Button, Card, coinCount, coins, Facts, Field, Notice, RecordViews, ruleText, saveFile, Spinner, StepList, units } from '../../ui'
+import { Arrived, Button, Card, coinCount, coins, Facts, Field, Notice, RecordViews, ruleText, saveFile, Spinner, StepList, time, units } from '../../ui'
 import { AttackFromLink, AttackTools } from './AttackTools'
 import { Failed, useAction } from './failure'
 import { kept, useKept } from './kept'
@@ -23,6 +23,8 @@ interface Result extends Rehearsal {
   steps: Step[]
   /** False if only the first steps were run. */
   whole: boolean
+  /** When it ran, in Unix seconds. */
+  at: number
   /** The step that was left out on purpose, counted from 0. */
   without?: number
   /** Nobody pressed a button for it, so it takes no focus. */
@@ -34,6 +36,8 @@ interface Result extends Rehearsal {
 /** How many states can be undone. */
 const DEPTH = 50
 const autoRehearse = kept('auto-rehearse', false, { device: true })
+/** Whether the visitor is in a field to write or choose something. */
+const writing = () => document.activeElement?.matches('input:not([type=checkbox], [type=file]), select, textarea') ?? false
 const same = (a: Step[], b: Step[]) => JSON.stringify(a) === JSON.stringify(b)
 
 /** An attack being built against bounty `id`, whose contract has the code `target`. It survives a reload under `name`. */
@@ -44,11 +48,16 @@ export function useWorkbench(name: string, id: number, target: string, terms: { 
   const [result, setResult] = useState<Result | null>(null)
   const [shorter, setShorter] = useState<Step[] | null>(null)
   const [editing, setEditing] = useState(false)
+  /** Whether somebody pressed a button for the last run. If not, its error takes no focus. */
+  const [asked, setAsked] = useState(true)
   const spec = useLoad(useCallback(() => getSpec(target), [target]))
   const { busy, failed, run } = useAction()
+  /** Goes up with every run and every change of the steps. The answer of an older run is dropped. */
+  const latest = useRef(0)
   const fits = spec.value !== undefined && steps.every((step) => !stepProblem(step, spec.value!.functions))
 
   function put(next: Step[]) {
+    latest.current++
     setSteps(next)
     setResult(null)
     setShorter(null)
@@ -60,7 +69,9 @@ export function useWorkbench(name: string, id: number, target: string, terms: { 
   }
 
   return {
-    id, target, terms, steps, spec, failed, setEditing, history, shorter, change, editing, busy,
+    id, target, terms, steps, spec, failed, setEditing, history, shorter, change, editing, busy, asked,
+    /** The last result for these steps, also while one of them is open in the editor. */
+    found: result,
     /** Only as long as it belongs to the steps on the screen. */
     shown: editing ? null : result,
     /** The same, if all the steps were run. */
@@ -79,8 +90,10 @@ export function useWorkbench(name: string, id: number, target: string, terms: { 
     },
     forget: () => setHistory([]),
     test({ count = steps.length, without, auto = false }: { count?: number; without?: number; auto?: boolean } = {}) {
+      const nr = ++latest.current
       setResult(null)
       setShorter(null)
+      setAsked(!auto)
       const some = without === undefined ? steps.slice(0, count) : steps.toSpliced(without, 1)
       return run('rehearse', async () => {
         const found = await rehearse(id, some)
@@ -89,25 +102,31 @@ export function useWorkbench(name: string, id: number, target: string, terms: { 
           steps: some, at: Math.floor(Date.now() / 1000), broken: found.broken, failedStep: found.failedStep,
           end: { hunter: String(hunter), target: String(held), victim: String(victim) },
         }
-        setResult({ ...found, steps: some, whole: some.length === steps.length, without, auto, before: history[0] })
         setHistory((now) => [past, ...now].slice(0, 20))
+        if (nr !== latest.current) return
+        setResult({ ...found, steps: some, whole: some.length === steps.length, at: past.at, without, auto, before: history[0] })
       })
     },
     /** Leaves out one step after the other, as long as the attack still works. */
-    shorten: () =>
-      run('shorten', async () => {
+    shorten() {
+      const nr = ++latest.current
+      setAsked(true)
+      return run('shorten', async () => {
         let now = steps
         for (let removed = true; removed; ) {
           removed = false
           for (let i = now.length - 1; i >= 0 && now.length > 1; i--) {
             const less = now.toSpliced(i, 1)
-            if (!(await rehearse(id, less)).broken) continue
+            const { broken } = await rehearse(id, less)
+            if (nr !== latest.current) return
+            if (!broken) continue
             now = less
             removed = true
           }
         }
         setShorter(now)
-      }),
+      })
+    },
   }
 }
 
@@ -115,16 +134,33 @@ type Bench = ReturnType<typeof useWorkbench>
 
 /** Build and rehearse. `locked` while the attack is being sent, `quiet` once something else is the main button. */
 export function Workbench({ bench, locked, quiet }: { bench: Bench; locked: boolean; quiet?: boolean }) {
-  const { steps, spec, result, shown, rehearsing, failed, editing, ready, terms } = bench
+  const { steps, spec, result, found, shown, rehearsing, failed, editing, ready, terms } = bench
   const [auto, setAuto] = useKept(autoRehearse)
   const still = locked || rehearsing || editing
   useKeys(bench, still)
 
-  // A short wait, because several changes often follow each other.
+  const current = useRef(bench)
+  current.current = bench
+  // A short wait, because several changes often follow each other. A run that was asked for in the meantime goes first.
   useEffect(() => {
     if (!auto || !ready || locked || shown) return
-    const timer = setTimeout(() => bench.test({ auto: true }), 700)
-    return () => clearTimeout(timer)
+    let waiting = false
+    const go = () => {
+      // A run switches off the fields of the builder, so it waits until the visitor has left the field.
+      waiting = writing()
+      if (!waiting && !current.current.rehearsing) void current.current.test({ auto: true })
+    }
+    let timer = setTimeout(go, 700)
+    const left = () => {
+      if (!waiting) return
+      clearTimeout(timer)
+      timer = setTimeout(go, 700)
+    }
+    document.addEventListener('focusout', left)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('focusout', left)
+    }
   }, [auto, ready, locked, shown, steps])
 
   const spend = totalSpend(steps)
@@ -135,7 +171,7 @@ export function Workbench({ bench, locked, quiet }: { bench: Bench; locked: bool
           Choose what the hunter does, step by step. Then rehearse it as often as you like: it runs on a fresh copy, it is
           free, and nothing is recorded.
         </p>
-        {!locked && <AttackFromLink onLoad={bench.change} />}
+        {!locked && <AttackFromLink disabled={still} onLoad={bench.change} />}
         {!spec.value && spec.busy && <Spinner label="Reading the contract’s functions" />}
         {!spec.value && (
           <Failed title="The contract’s functions couldn’t be read" failure={spec.failed}>
@@ -196,23 +232,35 @@ export function Workbench({ bench, locked, quiet }: { bench: Bench; locked: bool
               Rehearse by itself after every change
             </label>
             <p className="small muted">The testnet server that runs a rehearsal sees your steps. Other visitors don’t.</p>
-            {!still && <ChangeAmount steps={steps} onChange={bench.change} />}
-            {!still && <AttackTools steps={steps} target={bench.target} onLoad={bench.change} />}
-            {!still && <History history={bench.history} onLoad={bench.change} onForget={bench.forget} />}
+            {/* They stay during a rehearsal, so that nothing typed in them is lost. */}
+            {!locked && !editing && (
+              <>
+                <ChangeAmount steps={steps} disabled={rehearsing} onChange={bench.change} />
+                <AttackTools steps={steps} target={bench.target} disabled={rehearsing} onLoad={bench.change} />
+                <History history={bench.history} disabled={rehearsing} onLoad={bench.change} onForget={bench.forget} />
+              </>
+            )}
           </>
         )}
       </Card>
 
-      {failed && (
+      {failed && !bench.asked && <Failed title="The rehearsal didn’t run" failure={failed} />}
+      {failed && bench.asked && (
         <Arrived scroll="nearest">
           <Failed title="The rehearsal didn’t run" failure={failed} />
         </Arrived>
       )}
-      {shown && shown.auto && <Outcome bench={bench} result={shown} locked={locked} />}
-      {shown && !shown.auto && (
-        <Arrived scroll="nearest">
-          <Outcome bench={bench} result={shown} locked={locked} />
-        </Arrived>
+      {/* Only hidden while a step is edited: a result takes the focus once, not again after the editor. */}
+      {found && (
+        <div hidden={editing}>
+          {found.auto ? (
+            <Outcome bench={bench} result={found} locked={locked} />
+          ) : (
+            <Arrived scroll="nearest">
+              <Outcome bench={bench} result={found} locked={locked} />
+            </Arrived>
+          )}
+        </div>
       )}
     </>
   )
@@ -239,13 +287,14 @@ function useKeys(bench: Bench, still: boolean) {
 }
 
 function Outcome({ bench, result, locked }: { bench: Bench; result: Result; locked: boolean }) {
-  const { steps, whole, without, broken, moments, failedStep, before, inside } = result
+  const { steps, whole, at, without, broken, moments, failedStep, before, inside } = result
   const { shorter, terms } = bench
   return (
     <div className="stack">
-      <Verdict result={result} />
+      <Verdict result={result} rule={terms.rule} />
       {!whole && (
         <Notice title={without !== undefined ? `Step ${without + 1} was left out` : `Only the first ${steps.length === 1 ? 'step was' : `${steps.length} steps were`} run`}>
+          {without !== undefined && <p>The record below numbers only the steps that ran.</p>}
           {broken && (
             <>
               <p>{without !== undefined ? 'The attack works without it.' : 'They are enough. The later steps aren’t needed.'}</p>
@@ -263,7 +312,7 @@ function Outcome({ bench, result, locked }: { bench: Bench; result: Result; lock
       <div className="row">
         <Button
           quiet
-          onClick={() => saveFile(`peira-rehearsal-${bench.id}.md`, rehearsalReport({ id: bench.id, rule: ruleText(terms.rule), steps, moments, failedStep, broken, inside }, new Date()), 'text/markdown')}
+          onClick={() => saveFile(`peira-rehearsal-${bench.id}.md`, rehearsalReport({ id: bench.id, rule: ruleText(terms.rule), steps, moments, failedStep, broken, inside }, new Date(at * 1000)), 'text/markdown')}
         >
           Save this rehearsal
         </Button>
@@ -278,27 +327,33 @@ function Outcome({ bench, result, locked }: { bench: Bench; result: Result; lock
         </div>
       )}
       {shorter && shorter.length === steps.length && (
-        <Notice kind="done" title="Every step is needed">
-          <p>Without any one of them the rule holds, or a step fails.</p>
-        </Notice>
+        <Arrived>
+          <Notice kind="done" title="Every step is needed">
+            <p>Without any one of them the rule holds, or a step fails.</p>
+          </Notice>
+        </Arrived>
       )}
       {shorter && shorter.length < steps.length && (
-        <Notice kind="done" title={`${shorter.length} of the ${steps.length} steps are enough`}>
-          <StepList steps={shorter} />
-          <Button quiet disabled={locked} onClick={() => bench.change(shorter)}>
-            Use the shorter attack
-          </Button>
-        </Notice>
+        <Arrived>
+          <Notice kind="done" title={`${shorter.length} of the ${steps.length} steps are enough`}>
+            <StepList steps={shorter} />
+            <Button quiet disabled={locked} onClick={() => bench.change(shorter)}>
+              Use the shorter attack
+            </Button>
+          </Notice>
+        </Arrived>
       )}
     </div>
   )
 }
 
-function Verdict({ result: { failedStep, broken, whole, inside } }: { result: Result }) {
+function Verdict({ result: { steps, failedStep, broken, whole, without, inside }, rule }: { result: Result; rule: Rule }) {
   if (failedStep !== null) {
     const reason = inside[failedStep]?.reason
+    // As in the builder, which still shows the step that was left out.
+    const number = failedStep + (without !== undefined && failedStep >= without ? 2 : 1)
     return (
-      <Notice kind="done" title={`Step ${failedStep + 1} failed`}>
+      <Notice kind="done" title={without === undefined ? `Step ${number} failed` : `Step ${number}, ${steps[failedStep]!.func}, failed`}>
         <p>{reason ?? 'The contract or the coin refused it. Check the amounts, and how many coins the contract may take.'}</p>
       </Notice>
     )
@@ -310,6 +365,9 @@ function Verdict({ result: { failedStep, broken, whole, inside } }: { result: Re
           ? 'This was only a rehearsal, so nothing has been paid yet.'
           : `${whole ? 'Every step' : 'These steps'} ran, but the rule still holds at the end. Compare the balances below with what you expected.`}
       </p>
+      {!broken && rule !== 'NoProfit' && (
+        <p>If the rule’s own function fails or gives no answer, that counts as holding too. Then smaller amounts or fewer steps may work.</p>
+      )}
     </Notice>
   )
 }
@@ -392,7 +450,7 @@ function Compared({ now, before }: { now: Moment; before: Past }) {
 const pastText = ({ steps, broken, failedStep }: Past) =>
   `${steps.map((step) => step.func).join(', ')}. ${failedStep !== null ? `Step ${failedStep + 1} failed` : broken ? 'The rule broke' : 'The rule held'}.`
 
-function History({ history, onLoad, onForget }: { history: Past[]; onLoad: (steps: Step[]) => void; onForget: () => void }) {
+function History({ history, disabled, onLoad, onForget }: { history: Past[]; disabled: boolean; onLoad: (steps: Step[]) => void; onForget: () => void }) {
   if (history.length === 0) return null
   return (
     <details>
@@ -403,9 +461,9 @@ function History({ history, onLoad, onForget }: { history: Past[]; onLoad: (step
         {history.map((past, i) => (
           <li key={history.length - i}>
             <span>
-              {pastText(past)} <span className="small muted">{new Date(past.at * 1000).toLocaleTimeString('en-GB')}</span>
+              {pastText(past)} <span className="small muted">{time(past.at)}</span>
             </span>
-            <Button quiet aria-label={`Bring back these steps: ${pastText(past)}`} onClick={() => onLoad(past.steps)}>
+            <Button quiet disabled={disabled} aria-label={`Bring back these steps: ${pastText(past)}`} onClick={() => onLoad(past.steps)}>
               Bring back
             </Button>
           </li>
@@ -425,12 +483,12 @@ function SameAsBefore({ steps, shown, history }: { steps: Step[]; shown: boolean
   const end = past.failedStep !== null ? `step ${past.failedStep + 1} failed` : past.broken ? 'the rule broke' : 'the rule held'
   return (
     <p className="small">
-      You rehearsed exactly these steps at {new Date(past.at * 1000).toLocaleTimeString('en-GB')}: {end}.
+      You rehearsed exactly these steps at {time(past.at)}: {end}.
     </p>
   )
 }
 
-function ChangeAmount({ steps, onChange }: { steps: Step[]; onChange: (steps: Step[]) => void }) {
+function ChangeAmount({ steps, disabled, onChange }: { steps: Step[]; disabled: boolean; onChange: (steps: Step[]) => void }) {
   const amounts = amountsIn(steps)
   const [chosen, setFrom] = useState('')
   const [text, setText] = useState('')
@@ -457,7 +515,7 @@ function ChangeAmount({ steps, onChange }: { steps: Step[]; onChange: (steps: St
         </Field>
         <Button
           quiet
-          disabled={value === undefined}
+          disabled={disabled || value === undefined}
           onClick={() => {
             onChange(changeAmount(steps, from, value!))
             setText('')

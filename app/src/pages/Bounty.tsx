@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArenaError, exampleOf, getBounty, tokenSymbol } from '../chain'
 import { to } from '../router'
-import { Arrived, Button, ButtonLink, date, Notice, Page, Spinner, units } from '../ui'
-import { ClosedCard, PaidCard } from './bounty/Closed'
+import { Button, ButtonLink, date, Notice, Page, Spinner, units } from '../ui'
+import { ClosedCard, ClosedNow, PaidCard } from './bounty/Closed'
 import { FactsCard, RuleCard, SceneCard } from './bounty/Details'
 import { BySponsor, Leaving, Moves, Notes, PassOn, SameCode, TermsCard } from './bounty/Extras'
 import { Hunt, type Paid } from './bounty/Hunt'
@@ -23,6 +23,7 @@ export default function Bounty({ id }: { id: number }) {
   }, [id, exists])
   // Whether it was open while this page was: then its end is news.
   const wasOpen = useRef(false)
+  const [quietly, setQuietly] = useState(false)
 
   if (!bounty) {
     const missing = failed?.code === ArenaError.NotFound
@@ -64,6 +65,10 @@ export default function Bounty({ id }: { id: number }) {
       lead={lead.join(' ')}
     >
       <Moves id={id} />
+      {/* Always here, because a screen reader may miss a status that appears together with its text. */}
+      <p className="hidden" role="status">
+        {quietly && 'This bounty is closed now.'}
+      </p>
       {open && leavesAt > 0 && (
         <Notice title={leavesAt > now ? 'The sponsor is leaving' : 'The sponsor can leave at any moment'}>
           <p>
@@ -75,7 +80,7 @@ export default function Bounty({ id }: { id: number }) {
         </Notice>
       )}
       {paid && <PaidCard bounty={bounty} paid={paid} />}
-      {!paid && !open && (wasOpen.current ? <Arrived scroll="center"><ClosedCard bounty={bounty} /></Arrived> : <ClosedCard bounty={bounty} />)}
+      {!paid && !open && (wasOpen.current ? <ClosedNow bounty={bounty} onQuiet={() => setQuietly(true)} /> : <ClosedCard bounty={bounty} />)}
 
       <div className="split">
         <div className="stack">

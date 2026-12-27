@@ -1,16 +1,14 @@
 import { xdr } from '@stellar/stellar-sdk'
 
-/** The smallest file with a function list: a constructor that takes two numbers. */
-export function twoValues(): Buffer {
-  const input = (name: string, type: xdr.ScSpecTypeDef) => new xdr.ScSpecFunctionInputV0({ doc: '', name, type })
-  const spec = xdr.ScSpecEntry.scSpecEntryFunctionV0(
-    new xdr.ScSpecFunctionV0({
-      doc: '',
-      name: '__constructor',
-      inputs: [input('limit', xdr.ScSpecTypeDef.scSpecTypeU32()), input('share', xdr.ScSpecTypeDef.scSpecTypeU32())],
-      outputs: [],
-    }),
+const number = xdr.ScSpecTypeDef.scSpecTypeU32()
+const func = (name: string, params: string[], outputs: xdr.ScSpecTypeDef[]) =>
+  xdr.ScSpecEntry.scSpecEntryFunctionV0(
+    new xdr.ScSpecFunctionV0({ doc: '', name, inputs: params.map((name) => new xdr.ScSpecFunctionInputV0({ doc: '', name, type: number })), outputs }),
   ).toXDR()
+
+/** The smallest file with a function list: a constructor that takes two numbers, and a function that says what is owed. */
+export function twoValues(): Buffer {
+  const spec = Buffer.concat([func('__constructor', ['limit', 'share'], []), func('owed', ['round'], [xdr.ScSpecTypeDef.scSpecTypeI128()])])
   const name = Buffer.from('contractspecv0')
   const section = Buffer.concat([Buffer.from([name.length]), name, spec])
   // The length in wasm's own number format, always as two bytes.

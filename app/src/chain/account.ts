@@ -63,6 +63,50 @@ export interface Wallet {
   connect(): Promise<Account>;
 }
 
+/** Wallets that ask in a window of their own, and may wait forever if it was blocked or closed. */
+const WINDOWED = ["albedo", "xbull"];
+/** A little less than the five minutes for which a transaction is valid. */
+const PATIENCE = 290_000;
+
+/**
+ * Waits for a wallet's answer, but not forever. `windowed`: also notices that its window is blocked
+ * or closed. `so` is what that means for the visitor.
+ */
+export async function answer<T>(ask: () => Promise<T>, windowed: boolean, so = ""): Promise<T> {
+  let limit: ReturnType<typeof setTimeout> | undefined;
+  let look: ReturnType<typeof setInterval> | undefined;
+  let restore = () => {};
+  const noWindow = () => new PeiraError(`The wallet's window didn't open or was closed${so}. Allow pop-ups for this site, then try again.`);
+  const given = new Promise<never>((_, reject) => {
+    limit = setTimeout(() => reject(new PeiraError(`The wallet didn't answer within five minutes${so}. Try again.`)), PATIENCE);
+    if (!windowed) return;
+    const open = window.open;
+    const watched: typeof open = (...args) => {
+      const opened = open.apply(window, args);
+      if (!opened) reject(noWindow());
+      clearInterval(look);
+      // The answer arrives just before the wallet closes its window, so it gets a moment more.
+      look = setInterval(() => opened?.closed && setTimeout(() => reject(noWindow()), 1000), 500);
+      return opened;
+    };
+    window.open = watched;
+    restore = () => {
+      if (window.open === watched) window.open = open;
+    };
+  });
+  try {
+    return await Promise.race([ask(), given]);
+  } catch (error) {
+    // What xBull says when its window was closed. It is often faster than we are.
+    if (windowed && (error as { message?: unknown } | null)?.message === "no elements in sequence") throw noWindow();
+    throw error;
+  } finally {
+    clearTimeout(limit);
+    clearInterval(look);
+    restore();
+  }
+}
+
 /** The wallets of Stellar Wallets Kit, usable ones first. Loaded only when needed, because the code is large. */
 export async function listWallets(): Promise<Wallet[]> {
   const { walletModules } = await import("./wallets.ts");
@@ -73,11 +117,13 @@ export async function listWallets(): Promise<Wallet[]> {
       // A missing extension may never answer.
       available: await Promise.race([module.isAvailable(), sleep(1000).then(() => false)]).catch(() => false),
       async connect() {
-        const { address } = await module.getAddress();
+        const windowed = WINDOWED.includes(module.productId);
+        const { address } = await answer(() => module.getAddress(), windowed);
         return {
           kind: "wallet",
           address,
-          sign: async (xdr) => (await module.signTransaction(xdr, { networkPassphrase: PASSPHRASE, address })).signedTxXdr,
+          sign: async (xdr) =>
+            (await answer(() => module.signTransaction(xdr, { networkPassphrase: PASSPHRASE, address }), windowed, ", so nothing was sent")).signedTxXdr,
         };
       },
     })),

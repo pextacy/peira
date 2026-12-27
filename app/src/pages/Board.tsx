@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { type Bounty, getCount, listBounties, throwaway } from '../chain'
+import { type Bounty, getCount, listBounties, readBounties, throwaway } from '../chain'
 import { queryOf, setQuery, to, useHash } from '../router'
-import { Button, ButtonLink, Page, Reward, Spinner } from '../ui'
+import { addressNames, Button, ButtonLink, Page, Reward, Spinner, time } from '../ui'
+import { merge, toAskAgain } from './board/again'
 import { ClosedList } from './board/ClosedList'
 import { Compact } from './board/Compact'
 import { Compare } from './board/Compare'
@@ -19,6 +20,8 @@ import './board/board.css'
 const PAGE = 100
 /** Most bounties are closed soon, so one press may read several pages until an open one turns up. */
 const MAX_PAGES = 5
+/** So many are read without being asked, the newest first. Open ones can be old, and must not be missed. */
+const BY_ITSELF = 2000
 
 interface Loaded {
   bounties: Bounty[]
@@ -47,18 +50,20 @@ async function readOlder(from: Loaded | null): Promise<Loaded> {
     bounties.push(...found)
     if (found.some((bounty) => bounty.status === 'Open')) break
   }
-  return { bounties, newest, oldest, at: new Date() }
+  // What was in the list before wasn’t read again.
+  return { bounties, newest, oldest, at: from?.at ?? new Date() }
 }
 
-/** The same range again, and whatever is new since. */
-async function readAgain({ oldest }: Loaded): Promise<Loaded> {
-  const newest = await getCount()
-  return { bounties: await listBounties({ before: newest + 1, limit: newest - oldest + 1 }), newest, oldest, at: new Date() }
+async function readAgain({ bounties, newest: before, oldest }: Loaded): Promise<Loaded> {
+  const newest = Math.max(before, await getCount())
+  const fresh = await readBounties(toAskAgain(bounties, before, newest, oldest))
+  return { bounties: merge(bounties, fresh), newest, oldest, at: new Date() }
 }
 
 export default function Board() {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
-  const [failed, setFailed] = useState<Failure>()
+  /** `again`: reading the list again failed, not reading older ones. */
+  const [failed, setFailed] = useState<Failure & { again?: boolean }>()
   const [busy, setBusy] = useState(true)
   const range = useRef<HTMLParagraphElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -66,6 +71,7 @@ export default function Board() {
   const [following] = useKept(watched)
   const [hidden, setHidden] = useKept(hiddenOnes)
   const [table, setTable] = useKept(asTable)
+  const [names] = useKept(addressNames)
   const { wallet } = useWallet()
   const mine = [throwaway('sponsor').address, ...(wallet ? [wallet.address] : [])]
   const setFilter = (next: Filter) => setQuery(writeFilter(next))
@@ -82,7 +88,7 @@ export default function Board() {
   }
 
   async function loadOlder() {
-    await load()
+    await (failed?.again ? refreshNow() : load())
     // The button was disabled and may be gone, so a keyboard continues from the line above it.
     const near = range.current ?? heading.current
     near?.focus({ preventScroll: true })
@@ -100,12 +106,19 @@ export default function Board() {
   async function refreshNow() {
     setBusy(true)
     setFailed(undefined)
-    await refresh().catch((reason) => setFailed(failure(reason)))
+    await refresh().catch((reason) => setFailed({ ...failure(reason), again: true }))
     setBusy(false)
   }
 
   // If this fails, the list stays as it is until the next time.
   useRefresh(() => refresh().catch(() => {}), loaded !== null && !busy)
+
+  // A choice is about all bounties, however many there are.
+  const wantsAll = narrows(filter) || filter.sort !== 'newest'
+  const readingOlder = !failed && loaded !== null && loaded.oldest > 1 && (wantsAll || loaded.newest - loaded.oldest < BY_ITSELF)
+  useEffect(() => {
+    if (readingOlder && !busy) void load()
+  }, [readingOlder, busy])
 
   const newest = loaded?.newest
   useEffect(() => {
@@ -113,7 +126,7 @@ export default function Board() {
   }, [newest])
 
   const all = loaded?.bounties ?? []
-  const found = applyFilter(all, filter, following, { hidden, accounts: mine })
+  const found = applyFilter(all, filter, following, { hidden, accounts: mine, names })
   const open = found.filter((bounty) => bounty.status === 'Open')
   const filtered = narrows(filter)
   const away = all.filter(({ id }) => hidden.includes(id)).length
@@ -123,7 +136,8 @@ export default function Board() {
       title="The board"
       lead="Contracts with a reward on them. Break the rule in a fresh copy of the contract, and the network pays you."
     >
-      {loaded && loaded.newest > 0 && <Filters filter={filter} onChange={setFilter} found={found} all={all.length} />}
+      {loaded && loaded.newest > 0 && <Filters filter={filter} onChange={setFilter} found={found} all={all.length} reading={readingOlder}
+        part={loaded.oldest > 1 ? `bounties ${loaded.newest} to ${loaded.oldest}` : undefined} />}
       <section className="stack">
         <h2 ref={heading} tabIndex={-1} className="target">
           Open bounties
@@ -168,7 +182,13 @@ export default function Board() {
             ))}
           </ul>
         )}
-        {loaded && filtered && open.length === 0 && <p>No open bounty fits your choice.</p>}
+        {loaded && !readingOlder && filtered && open.length === 0 && (
+          <p>
+            {loaded.oldest > 1
+              ? `No open bounty from ${loaded.newest} to ${loaded.oldest} fits your choice. Older ones haven’t been read.`
+              : 'No open bounty fits your choice.'}
+          </p>
+        )}
         {loaded && (
           <p ref={range} tabIndex={-1} className="board-note target" role="status">
             {rangeText(loaded, all.filter((bounty) => bounty.status === 'Open').length)}
@@ -176,15 +196,16 @@ export default function Board() {
         )}
         {loaded && (
           <div className="row">
-            <span className="board-note">Read at {loaded.at.toLocaleTimeString('en-GB')}. It is read again every 20 seconds.</span>
+            <span className="board-note">Read at {time(loaded.at.getTime() / 1000)}. It is read again every 20 seconds.</span>
             <Button quiet busy={busy} onClick={refreshNow}>
               Read it now
             </Button>
           </div>
         )}
+        {readingOlder && <Spinner label="Reading the older bounties too" />}
         {busy && !loaded && <Spinner label="Reading the bounties from testnet" />}
         <Failed title="The bounties couldn’t be read" failure={failed} />
-        {(failed || (loaded && loaded.oldest > 1)) && (
+        {(failed || (loaded && loaded.oldest > 1 && !readingOlder)) && (
           <Button quiet busy={busy} onClick={loadOlder}>
             {failed ? 'Try again' : 'Look at older bounties'}
           </Button>
@@ -208,7 +229,7 @@ function rangeText({ bounties, newest, oldest }: Loaded, open: number): string {
   return [
     open === 0 && 'None of these is open right now.',
     oldest === 1 ? `This covers all ${newest} bounties ever opened.` : `This covers bounties ${newest} to ${oldest}.`,
-    missing > 0 && `${missing} of them couldn’t be read. The network archives a bounty that nobody has touched for about 90 days.`,
+    missing > 0 && `${missing} of them couldn’t be read. The network archives a bounty after about 90 days, unless it was used shortly before.`,
   ]
     .filter(Boolean)
     .join(' ')

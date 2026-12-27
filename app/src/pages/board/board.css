@@ -40,12 +40,6 @@
   gap: 0.25rem 1rem;
   min-width: 0;
 }
-/* A sponsor can lock any amount, so a very long one may wrap. */
-.board-stakes .reward {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
 @media (min-width: 44rem) {
   .board-stakes {
     flex-direction: column;

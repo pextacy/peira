@@ -10,33 +10,41 @@ const list = (args: readonly Arg[]) => (args.length ? `vec![&env, ${args.map(val
 /** One call. `spend` is what the contract may take from whoever calls, and nothing else is approved. */
 const call = ({ func, args, spend }: Step, who: 'victim' | 'hunter') => `call(&env, &coin, &target, &${who}, "${func}", ${list(args)}, ${spend}i128)`
 
-function check(rule: Rule): string {
-  const money = 'let money = TokenClient::new(&env, &coin);\n    '
-  if (rule === 'NoProfit') return `${money}let broken = money.balance(&hunter) > PURSE;`
+/** How the test asks the rule. Asking runs strangers' code, which may remember it, so the test asks as often as the arena does. */
+function question(rule: Rule): string {
+  if (rule === 'NoProfit') return 'let broken = || Some(TokenClient::new(&env, &coin).balance(&hunter) > PURSE);'
   if ('Solvent' in rule) {
     const [func, args] = rule.Solvent
-    return [`let owes: i128 = env.invoke_contract(&target, &Symbol::new(&env, "${func}"), ${list(args)});`, `    ${money}let broken = money.balance(&target) < owes;`].join('\n')
+    return `let broken = || -> Option<bool> {
+        env.set_auths(&[]);
+        let held = TokenClient::new(&env, &coin).balance(&target);
+        let owes = env.try_invoke_contract::<i128, InvokeError>(&target, &Symbol::new(&env, "${func}"), ${list(args)});
+        Some(held < owes.ok()?.ok()?)
+    };`
   }
-  return [
-    'let check = env.register(include_bytes!("check.wasm").as_slice(), ());',
-    '    let broken: bool = env.invoke_contract(',
-    '        &check,',
-    '        &Symbol::new(&env, "broken"),',
-    '        (coin.clone(), target.clone(), victim.clone(), hunter.clone(), PURSE).into_val(&env),',
-    '    );',
-  ].join('\n')
+  return `let check = env.register(include_bytes!("check.wasm").as_slice(), ());
+    let broken = || -> Option<bool> {
+        env.set_auths(&[]);
+        let people = (coin.clone(), target.clone(), victim.clone(), hunter.clone(), PURSE).into_val(&env);
+        env.try_invoke_contract::<bool, InvokeError>(&check, &Symbol::new(&env, "broken"), people).ok()?.ok()
+    };`
 }
 
 /** Names of functions come from the network. Only plain ones may go into code. */
 const plain = (name: string) => /^\w{1,32}$/.test(name)
 
-/** null if a name in it can't be written as code. */
-export function rustTest({ id, offer }: Bounty, steps: readonly Step[]): string | null {
+/** For a strike whose time isn't known: a day in December 2026. At time 0, where a test starts, a daily limit refuses the first call. */
+const SOME_DAY = { at: 1_798_000_000, ledger: 6_400_000 }
+
+/** `strike` is when the attack ran. null if a name in it can't be written as code. */
+export function rustTest({ id, offer }: Bounty, steps: readonly Step[], strike?: { at: number; ledger: number }): string | null {
   const { ctor, setup, purse, rule, target } = offer
   const names = [...setup, ...steps].map(({ func }) => func)
   if (typeof rule === 'object' && 'Solvent' in rule) names.push(rule.Solvent[0])
   if (!names.every(plain)) return null
   const own = typeof rule === 'object' && 'Check' in rule
+  const asks = rule !== 'NoProfit'
+  const { at, ledger } = strike ?? SOME_DAY
   return `//! Repeats the attack that broke Peira bounty ${id} on Stellar testnet.
 //! It fails as long as the attack works, and passes once the contract is repaired.
 //!
@@ -49,9 +57,11 @@ export function rustTest({ id, offer }: Bounty, steps: readonly Step[]): string 
 //!
 //! Rule: ${ruleText(rule).replaceAll('’', "'").replaceAll('“', '"').replaceAll('”', '"')}
 use soroban_sdk::{
-    testutils::{Address as _, MockAuth, MockAuthInvoke},
+    auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
+    contract, contractimpl,
+    testutils::{Address as _, Ledger as _},
     ${own ? 'token::StellarAssetClient' : 'token::{StellarAssetClient, TokenClient}'},
-    vec, Address, Env, IntoVal, Symbol, Val, Vec,
+    vec, Address, Env, IntoVal, ${asks ? 'InvokeError, ' : ''}Symbol, Val, Vec,
 };
 
 const PURSE: i128 = ${purse};
@@ -59,7 +69,10 @@ const PURSE: i128 = ${purse};
 #[test]
 fn peira_${id}() {
     let env = Env::default();
-    let (victim, hunter, target) = (Address::generate(&env), Address::generate(&env), Address::generate(&env));
+    // ${strike ? 'When the attack ran on testnet.' : 'Some day in December 2026. Change it if the contract depends on the date.'}
+    env.ledger().set_timestamp(${at});
+    env.ledger().set_sequence_number(${ledger});
+    let (victim, hunter, target) = (env.register(Actor, ()), env.register(Actor, ()), Address::generate(&env));
     let coin = env.register_stellar_asset_contract_v2(Address::generate(&env)).address();
     env.mock_all_auths();
     for who in [&victim, &hunter] {
@@ -67,33 +80,45 @@ fn peira_${id}() {
     }
     let start: Vec<Val> = ${list(ctor)};
     env.register_at(&target, include_bytes!("contract.wasm").as_slice(), start);
-${setup.length ? `\n    // The opening scene, played by the victim.\n${setup.map((step) => `    assert!(${call(step, 'victim')}, "the opening scene doesn't work: ${step.func}");`).join('\n')}\n` : ''}
-    // The attack. If the contract refuses a step, the attack doesn't work any more.
-${steps.map((step) => `    if !${call(step, 'hunter')} {\n        return;\n    }`).join('\n')}
 
-    // The rule.
-    ${check(rule)}
-    assert!(!broken, "the attack still works");
+    // The rule. As in a trial it is asked after the opening scene and after every step, and only the last answer counts.
+    ${question(rule)}
+${setup.length ? `\n    // The opening scene, played by the victim.\n${setup.map((step) => `    assert!(${call(step, 'victim')}, "the opening scene doesn't work: ${step.func}");`).join('\n')}\n` : ''}
+    assert_eq!(broken(), Some(false), "the rule doesn't hold, or gives no answer, after the opening scene");
+
+    // The attack. If the contract refuses a step, the attack doesn't work any more.
+${steps.map((step) => `    if !${call(step, 'hunter')} {\n        return;\n    }`).join('\n    broken();\n')}
+    assert!(broken() != Some(true), "the attack still works");
 }
 
-/// Calls the contract as \`who\`, who approves this call and lets the contract take exactly \`spend\` coins.
+/// The victim or the hunter: a contract that calls the target itself, as in a trial on Peira.
+#[contract]
+struct Actor;
+
+#[contractimpl]
+impl Actor {
+    /// The call counts as approved, and the target may take one payment of exactly \`spend\` coins.
+    pub fn act(env: Env, target: Address, func: Symbol, args: Vec<Val>, coin: Address, spend: i128) {
+        let me = env.current_contract_address();
+        env.authorize_as_current_contract(vec![
+            &env,
+            InvokerContractAuthEntry::Contract(SubContractInvocation {
+                context: ContractContext {
+                    contract: coin,
+                    fn_name: Symbol::new(&env, "transfer"),
+                    args: (me, target.clone(), spend).into_val(&env),
+                },
+                sub_invocations: vec![&env],
+            }),
+        ]);
+        env.invoke_contract::<Val>(&target, &func, args);
+    }
+}
+
+/// Lets \`who\` call the contract. False if the contract refuses.
 fn call(env: &Env, coin: &Address, target: &Address, who: &Address, func: &str, args: Vec<Val>, spend: i128) -> bool {
-    let pay = MockAuthInvoke {
-        contract: coin,
-        fn_name: "transfer",
-        args: (who.clone(), target.clone(), spend).into_val(env),
-        sub_invokes: &[],
-    };
-    let both = [pay.clone()];
-    let act = MockAuthInvoke {
-        contract: target,
-        fn_name: func,
-        args: args.clone(),
-        sub_invokes: if spend > 0 { &both } else { &[] },
-    };
-    let approved = [MockAuth { address: who, invoke: &act }, MockAuth { address: who, invoke: &pay }];
-    env.mock_auths(if spend > 0 { &approved } else { &approved[..1] });
-    env.try_invoke_contract::<Val, soroban_sdk::Error>(target, &Symbol::new(env, func), args).is_ok()
+    env.set_auths(&[]); // nothing is approved but what the actor approves
+    ActorClient::new(env, who).try_act(target, &Symbol::new(env, func), &args, coin, &spend).is_ok()
 }
 `
 }

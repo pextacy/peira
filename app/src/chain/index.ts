@@ -10,7 +10,7 @@ export {
 export { type ContractSpec, getSpec, readSpec } from "./spec.ts";
 export { type ExampleName, exampleOf, freshBounty, getExample, offerOf } from "./examples.ts";
 export {
-  allSealed, forgetSealed, prepareTryOut, type Resume, sealAttack, sealedAttacks, strikeSealed, TRY_REWARD, tryItNow, type TryOut,
+  allSealed, forgetPaid, forgetSealed, prepareTryOut, type Resume, sealAttack, sealedAttacks, strikeSealed, TRY_REWARD, tryItNow, type TryOut,
 } from "./attack.ts";
 export { checkSeal, type Deed, getBountyTxs, getTransaction, lastDeeds, type SealCheck } from "./history.ts";
 export {
@@ -21,4 +21,4 @@ export { type Inspection, inspect } from "./inspect.ts";
 export { isLocked, lockText, unlockText } from "./lock.ts";
 export type { Inside, Work } from "./story.ts";
 export { plainAmount, readTerms, type Terms, termsOf, writeTerms } from "./terms.ts";
-export { deviceItems, load, type Place, removeFromDevice, save } from "./storage.ts";
+export { canKeep, deviceItems, load, type Place, removeFromDevice, save } from "./storage.ts";

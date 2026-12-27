@@ -116,7 +116,8 @@ export function FactsCard({ bounty, strikeTx }: { bounty: Bounty; strikeTx?: str
 function History({ bounty, strikeTx }: { bounty: Bounty; strikeTx?: string }) {
   const { id, status, attempts, leavesAt } = bounty
   // Every change of the bounty has a transaction of its own.
-  const { value: txs, failed, again } = useLoad(useCallback(() => getBountyTxs(id), [id, status, attempts, leavesAt]))
+  const load = useCallback(async () => ({ status, attempts, leavesAt, txs: await getBountyTxs(id) }), [id, status, attempts, leavesAt])
+  const { value, failed, busy, again } = useLoad(load)
 
   if (failed) {
     return (
@@ -127,9 +128,16 @@ function History({ bounty, strikeTx }: { bounty: Bounty; strikeTx?: string }) {
       </Failed>
     )
   }
-  if (!txs) return <Spinner label="Looking for the transactions" />
+  if (!value) return <Spinner label="Looking for the transactions" />
 
-  const link = (tx: string | null) => (tx ? <TxLink hash={tx} /> : 'No longer available')
+  const { txs } = value
+  // The list can be older than the bounty. Then what it lacks may just have happened.
+  const looking = busy || value.status !== status || value.attempts !== attempts || value.leavesAt !== leavesAt
+  const strike = txs.strike ?? strikeTx ?? null
+  const lacks =
+    !txs.open || txs.seals.length < attempts || (leavesAt > 0 && !txs.announce) || (status === 'Broken' && !strike) || (status === 'Withdrawn' && !txs.withdraw)
+  const none = looking ? 'Looking for it' : txs.unanswered ? 'Couldn’t be looked up' : 'No longer available'
+  const link = (tx: string | null) => (tx ? <TxLink hash={tx} /> : none)
   const items: [string, ReactNode][] = [['Opened', link(txs.open)]]
   if (attempts > 0) {
     const missing = attempts - txs.seals.length
@@ -156,17 +164,28 @@ function History({ bounty, strikeTx }: { bounty: Bounty; strikeTx?: string }) {
             From {new Set(txs.seals.map(({ hunter }) => hunter)).size === 1 ? 'one account' : `${new Set(txs.seals.map(({ hunter }) => hunter)).size} different accounts`}. One person can have several.
           </li>
         )}
-        {missing > 0 && <li className="small muted">{missing} no longer available</li>}
+        {missing > 0 && !looking && (
+          <li className="small muted">
+            {missing} {txs.unanswered ? 'couldn’t be looked up' : 'no longer available'}
+          </li>
+        )}
       </ul>,
     ])
   }
   if (leavesAt > 0) items.push(['Notice given', link(txs.announce)])
-  if (status === 'Broken') items.push(['Paid', link(txs.strike ?? strikeTx ?? null)])
+  if (status === 'Broken') items.push(['Paid', link(strike)])
   if (status === 'Withdrawn') items.push(['Withdrawn', link(txs.withdraw)])
   return (
     <>
       <h3>Transactions</h3>
       <Facts items={items} />
+      {txs.unanswered && lacks && (
+        <div>
+          <Button quiet busy={busy} onClick={again}>
+            Try again
+          </Button>
+        </div>
+      )}
       <Age id={id} open={txs.open} running={status === 'Open'} />
     </>
   )

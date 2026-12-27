@@ -16,7 +16,8 @@ const pack = (steps: unknown) => Buffer.from(JSON.stringify(steps)).toString('ba
 const copied = (page: Page) => page.evaluate(() => navigator.clipboard.readText())
 const rows = (page: Page) => page.locator('.builder-steps > li')
 
-test.use({ permissions: ['clipboard-read', 'clipboard-write'] })
+// The dates below are those of this place, wherever the tests run. Not UTC, because one test switches to that.
+test.use({ permissions: ['clipboard-read', 'clipboard-write'], timezoneId: 'Europe/Berlin' })
 
 async function saved(page: Page, press: () => Promise<void>) {
   const [download] = await Promise.all([page.waitForEvent('download'), press()])
@@ -95,7 +96,10 @@ test.describe('without test money', () => {
     await expect(page.getByText('Every server answers')).toBeVisible()
     await expect(page.getByText(/^Ledger [\d,]+, [\d,]+ ms$/)).toBeVisible()
     await expect(page.getByText('All 9 contracts match')).toBeVisible()
-    await expect(page.locator('.network-events li').first()).toContainText(/Bounty \d+ (was|got) .* ago/)
+    // The server remembers about a week. Nothing may have happened in it.
+    const event = page.locator('.network-events li').first()
+    await expect(event.or(page.getByText('Nothing in the last week.'))).toBeVisible()
+    if (await event.isVisible()) await expect(event).toContainText(/Bounty \d+ (was|got) .* ago/)
     await expect(page.locator('.facts').filter({ hasText: 'Paid out' })).toContainText(/Broken\d+.*Paid out[\d,.]+ XLM/)
   })
 
@@ -158,7 +162,11 @@ test.describe('without test money', () => {
     const list = JSON.parse((await saved(page, () => button(page, 'Save as JSON').click())).content.toString())
     expect(list).toHaveLength(1)
     expect(list[0]).toMatchObject({ id: 1, status: 'Broken', contract: deployment.wasm.vault })
-    const time = page.getByText(/^Read at \d\d:\d\d:\d\d\./)
+    // The list goes on to the very first bounty by itself, also without a choice.
+    await button(page, 'Show all again').click()
+    await page.reload()
+    await expect(page.getByText(/^This covers all \d+ bounties ever opened\./)).toBeVisible()
+    const time = page.getByText(/^Read at \d\d:\d\d:\d\d \S+\. It is read again/)
     const before = await time.innerText()
     await page.waitForTimeout(1100)
     await button(page, 'Read it now').click()
@@ -182,7 +190,8 @@ test.describe('without test money', () => {
     await expect(page.getByText('other.wasm is different code')).toBeVisible()
 
     const same = page.locator('section').filter({ has: page.getByRole('heading', { name: 'The same contract elsewhere' }) })
-    await expect(same.getByRole('link', { name: `Bounty ${deployment.open.level1.bounty}` })).toBeVisible()
+    // Only five are shown, and anybody can open more.
+    await expect(same.getByRole('link', { name: /^Bounty \d+$/ }).first()).toBeVisible()
 
     await page.getByLabel('Notes about this bounty').fill('Look at allow.')
     const terms = await saved(page, () => button(page, 'Save the terms to a file').click())

@@ -4,12 +4,12 @@
 // 2. The RPC server has the arena's events, but only for about the last seven days.
 // 3. Horizon keeps every transaction of an account, so it can fill gaps for the two main people.
 // What none of them knows stays null.
-import { scValToNative, Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { scValToNative, StrKey, Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { bountyRecord, getSeal, getTrial, server } from "./client.ts";
 import { ARENA, deployment, PASSPHRASE } from "./config.ts";
 import * as encode from "./encode.ts";
 import { PeiraError } from "./errors.ts";
-import { HORIZON } from "./network.ts";
+import { eventsBetween, HORIZON, MARGIN } from "./network.ts";
 import type { Bounty, BountyTxs, Step, Trial } from "./types.ts";
 
 /** The server looks through at most this many ledgers per request. */
@@ -20,27 +20,35 @@ type Recorded = { bounty: number; open_tx?: string; seal_tx?: string; strike_tx?
 /** Never fails because of a missing or slow source: it returns what could be found. */
 export async function getBountyTxs(id: number): Promise<BountyTxs> {
   const [found, trial] = await Promise.all([bountyRecord(id), getTrial(id)]);
-  const txs: BountyTxs = { open: null, seals: [], seal: null, strike: null, announce: null, withdraw: null, complete: false };
+  const txs: BountyTxs = { open: null, seals: [], seal: null, strike: null, announce: null, withdraw: null, complete: false, unanswered: false };
   if (!found) return txs;
   const bounty = encode.readBounty(id, found.value);
 
-  await addEvents(txs, id, found.ledger).catch(() => {});
+  const noAnswer = () => {
+    txs.unanswered = true;
+  };
+  await addEvents(txs, id, found.ledger).catch(noAnswer);
 
   const examples: Recorded[] = [...Object.values(deployment.examples), ...Object.values(deployment.open)];
   const recorded = examples.find((example) => example.bounty === id);
   txs.open ??= recorded?.open_tx ?? null;
   txs.strike ??= recorded?.strike_tx ?? null;
 
-  const lacksSeal = trial && !txs.seals.some((s) => s.hunter === trial.hunter);
   const lacks = !txs.open || (bounty.leavesAt && !txs.announce) || (bounty.status === "Withdrawn" && !txs.withdraw);
   await Promise.all([
-    lacks && addFromAccount(txs, bounty, bounty.offer.sponsor).catch(() => {}),
-    trial && (lacksSeal || !txs.strike) && addFromAccount(txs, bounty, trial.hunter).catch(() => {}),
+    lacks && addFromAccount(txs, bounty, bounty.offer.sponsor).catch(noAnswer),
+    trial && (txs.seals.length < bounty.attempts || !txs.strike) && addFromAccount(txs, bounty, trial.hunter).catch(noAnswer),
   ]);
 
-  // A hunter may have sealed several attacks here. Then we can't tell which seal won.
+  // A hunter may have sealed several attacks here, also ones that no server lists any more. Then the
+  // strike has to tell which seal won.
   const winners = txs.seals.filter((s) => s.hunter === trial?.hunter);
-  txs.seal = recorded?.seal_tx ?? (winners.length === 1 ? winners[0]!.tx : null);
+  txs.seal = recorded?.seal_tx ?? null;
+  if (!txs.seal && winners.length === 1 && txs.seals.length >= bounty.attempts) txs.seal = winners[0]!.tx;
+  else if (!txs.seal && winners.length && trial && txs.strike) {
+    const won = await revealed(id, trial, txs.strike).catch(noAnswer);
+    txs.seal = winners.find((s) => s.fingerprint === won?.fingerprint)?.tx ?? null;
+  }
   txs.complete = Boolean(txs.open) && txs.seals.length >= bounty.attempts;
   return txs;
 }
@@ -49,18 +57,14 @@ export async function getBountyTxs(id: number): Promise<BountyTxs> {
 async function addEvents(txs: BountyTxs, id: number, lastChange: number): Promise<void> {
   const number = encode.u32(id).toXdr("base64");
   const topic = (name: string, ...more: string[]) => [encode.symbol(name).toXdr("base64"), number, ...more];
-  const filters = [
-    { type: "contract" as const, contractIds: [ARENA], topics: [topic("opened"), topic("announced"), topic("withdrawn"), topic("sealed", "*"), topic("struck", "*")] },
-  ];
-  const { oldestLedger } = await server.getHealth();
-  for (let end = lastChange + 1; !txs.open && end > oldestLedger; end -= WINDOW) {
-    const startLedger = Math.max(oldestLedger + 1, end - WINDOW);
-    if (startLedger >= end) return;
-    const { events } = await server.getEvents({ filters, startLedger, endLedger: end, limit: 1000 });
+  const topics = [topic("opened"), topic("announced"), topic("withdrawn"), topic("sealed", "*"), topic("struck", "*")];
+  const oldest = (await server.getHealth()).oldestLedger + MARGIN;
+  for (let end = lastChange + 1; !txs.open && end > oldest; end -= WINDOW) {
+    const events = await eventsBetween(Math.max(oldest, end - WINDOW), end, topics);
     const seals: BountyTxs["seals"] = [];
-    for (const { topic: [name, , who], txHash } of events) {
+    for (const { topic: [name, , who], value, txHash } of events) {
       const kind = String(scValToNative(name!));
-      if (kind === "sealed") seals.push({ tx: txHash, hunter: scValToNative(who!) });
+      if (kind === "sealed") seals.push({ tx: txHash, hunter: scValToNative(who!), fingerprint: encode.toHex(scValToNative(value).fingerprint) });
       if (kind === "opened") txs.open = txHash;
       if (kind === "struck") txs.strike = txHash;
       if (kind === "announced") txs.announce = txHash;
@@ -72,8 +76,10 @@ async function addEvents(txs: BountyTxs, id: number, lastChange: number): Promis
 
 /** Looks through the last 200 transactions of one account for calls about this bounty. */
 async function addFromAccount(txs: BountyTxs, bounty: Bounty, account: string): Promise<void> {
+  if (!StrKey.isValidEd25519PublicKey(account)) return; // Horizon lists nothing for a contract
   const response = await fetch(`${HORIZON}/accounts/${account}/transactions?order=desc&limit=200`, { signal: AbortSignal.timeout(20_000) });
-  if (!response.ok) return;
+  if (response.status === 404) return; // it knows no such account
+  if (!response.ok) throw new PeiraError("Horizon didn't answer. Try again in a minute.");
   const page: { _embedded: { records: { hash: string; envelope_xdr: string }[] } } = await response.json();
   const calls = page._embedded.records.flatMap(({ hash, envelope_xdr }) => {
     const call = arenaCall(envelope_xdr);
@@ -91,7 +97,7 @@ async function addFromAccount(txs: BountyTxs, bounty: Bounty, account: string): 
   txs.announce ??= about("announce").at(-1)?.hash ?? null; // later calls changed nothing
   txs.withdraw ??= about("withdraw")[0]?.hash ?? null;
   const missing = about("seal").filter((c) => !txs.seals.some((s) => s.tx === c.hash));
-  txs.seals.unshift(...missing.map((c) => ({ tx: c.hash, hunter: account })).reverse());
+  txs.seals.unshift(...missing.map((c) => ({ tx: c.hash, hunter: account, fingerprint: encode.toHex(scValToNative(c.args[2]!)) })).reverse());
 }
 
 interface Sent {
@@ -115,7 +121,8 @@ export function getTransaction(tx: string): Promise<Sent> {
 
 async function readTransaction(tx: string): Promise<Sent> {
   const response = await fetch(`${HORIZON}/transactions/${tx}`, { signal: AbortSignal.timeout(20_000) });
-  if (!response.ok) throw new PeiraError("Horizon doesn't know this transaction (yet).");
+  if (response.status === 404) throw new PeiraError("Horizon doesn't know this transaction (yet).");
+  if (!response.ok) throw new PeiraError("Horizon didn't answer. Try again in a minute.");
   const { created_at, ledger, envelope_xdr, fee_charged } = await response.json();
   return { at: Math.floor(Date.parse(created_at) / 1000), ledger, envelope: envelope_xdr, fee: BigInt(fee_charged) };
 }
@@ -126,11 +133,8 @@ export interface SealCheck {
   struckIn: number;
 }
 
-/**
- * Computes the fingerprint again from what the strike revealed, and looks it up among the seals on
- * chain. So nobody has to believe that the attack was fixed before it was shown.
- */
-export async function checkSeal(id: number, trial: Trial, strikeTx: string): Promise<SealCheck> {
+/** The fingerprint of what a strike revealed, and the ledger it is in. */
+async function revealed(id: number, trial: Trial, strikeTx: string): Promise<{ fingerprint: string; ledger: number }> {
   const { envelope, ledger } = await getTransaction(strikeTx);
   const call = arenaCall(envelope);
   if (call?.func !== "strike" || scValToNative(call.args[0]!) !== id) throw new PeiraError("This transaction isn't the strike on this bounty.");
@@ -138,7 +142,15 @@ export async function checkSeal(id: number, trial: Trial, strikeTx: string): Pro
   if (!sameSteps(trial.steps, steps) || scValToNative(hunter) !== trial.hunter) {
     throw new PeiraError("The strike and the record of this trial don't show the same attack.");
   }
-  const fingerprint = encode.fingerprint(id, trial.hunter, trial.steps, encode.toHex(scValToNative(salt)));
+  return { fingerprint: encode.fingerprint(id, trial.hunter, trial.steps, encode.toHex(scValToNative(salt))), ledger };
+}
+
+/**
+ * Computes the fingerprint again from what the strike revealed, and looks it up among the seals on
+ * chain. So nobody has to believe that the attack was fixed before it was shown.
+ */
+export async function checkSeal(id: number, trial: Trial, strikeTx: string): Promise<SealCheck> {
+  const { fingerprint, ledger } = await revealed(id, trial, strikeTx);
   const sealedIn = await getSeal(id, trial.hunter, fingerprint);
   if (sealedIn === null) throw new PeiraError("The seal isn't on testnet any more. The network archives seals after about 90 days.");
   return { fingerprint, sealedIn, struckIn: ledger };

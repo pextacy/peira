@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type Account, canReceive, fund, THROWAWAY_WARNING, throwaway, TOKENS, tokenSymbol, trustUsdc } from '../../chain'
 import { AddressLink, Button, Notice, Spinner } from '../../ui'
 import { Failed, useAction } from '../shared/failure'
@@ -49,21 +49,36 @@ export function Payee({
     }
   }, [account, token])
 
+  // The pressed button is gone once it worked. A keyboard goes on at the line that took its place.
+  const place = useRef<HTMLParagraphElement & HTMLHeadingElement>(null)
+  const pressed = useRef(false)
+  useEffect(() => {
+    if (!pressed.current || document.activeElement !== document.body) return
+    pressed.current = false
+    place.current?.focus({ preventScroll: true })
+  }, [account, state])
+  const choose = (next: Account | null) => {
+    pressed.current = true
+    setAccount(next)
+  }
+
   if (!account) {
     return (
       <div className="stack">
-        <h3>Who gets the reward?</h3>
+        <h3 ref={place} tabIndex={-1} className="target">
+          Who gets the reward?
+        </h3>
         <div className="row">
-          <Button onClick={() => setAccount(throwaway('hunter'))}>Use a throwaway account</Button>
+          <Button onClick={() => choose(throwaway('hunter'))}>Use a throwaway account</Button>
           <Button
             quiet
             busy={!wallet && busy === 'connect'}
-            onClick={() => (wallet ? setAccount(wallet) : run('connect', async () => setAccount(await connect())))}
+            onClick={() => (wallet ? choose(wallet) : run('connect', async () => choose(await connect())))}
           >
             {wallet ? 'Use your wallet' : 'Connect a wallet'}
           </Button>
           {wallet && (
-            <Button quiet busy={busy === 'connect'} onClick={() => run('connect', async () => setAccount(await connect()))}>
+            <Button quiet busy={busy === 'connect'} onClick={() => run('connect', async () => choose(await connect()))}>
               Connect another wallet
             </Button>
           )}
@@ -77,16 +92,18 @@ export function Payee({
   const fix = (name: string, work: () => Promise<unknown>) =>
     run(name, async () => {
       await work()
-      setState(await check(account.address, token))
+      const found = await check(account.address, token)
+      pressed.current = found !== state
+      setState(found)
     })
 
   return (
     <div className="stack">
       <div className="row">
-        <p>
+        <p ref={place} tabIndex={-1} className="target">
           Paid to your {account.kind === 'throwaway' ? 'throwaway account' : 'wallet'} <AddressLink address={account.address} />
         </p>
-        <Button quiet disabled={locked || busy !== null} onClick={() => setAccount(null)}>
+        <Button quiet disabled={locked || busy !== null} onClick={() => choose(null)}>
           Change
         </Button>
       </div>
@@ -113,7 +130,7 @@ export function Payee({
       )}
       <Failed title="The account isn’t ready" failure={failed}>
         {state === 'unknown' && (
-          <Button quiet onClick={() => setAccount({ ...account })}>
+          <Button quiet onClick={() => choose({ ...account })}>
             Try again
           </Button>
         )}

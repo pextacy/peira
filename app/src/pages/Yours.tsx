@@ -1,31 +1,33 @@
-import { type ReactNode, useCallback, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import {
-  allSealed, balanceOf, type Backup, type Bounty, forgetSealed, fund, isLocked, listTrials, lockText, newAccounts, readBackup, restore, throwaway,
+  allSealed, balanceOf, type Backup, type Bounty, canKeep, forgetPaid, forgetSealed, fund, isLocked, listTrials, lockText, newAccounts, PeiraError, readBackup, restore, throwaway,
   THROWAWAY_WARNING, TOKENS, tokenSymbol, type Trial, unlockText, writeBackup,
 } from '../chain'
 import { to } from '../router'
 import { AddressLink, Button, Card, CopyButton, date, Facts, Field, FileButton, Notice, Page, Reward, saveFile, Spinner, StatusTag, units } from '../ui'
 import { myHunters, rememberHunter } from './bounty/memory'
 import { readSmall } from './shared/AttackTools'
-import { allBounties } from './shared/everything'
+import { allBounties, forgetBounties } from './shared/everything'
 import { Failed, useAction } from './shared/failure'
 import { useKept } from './shared/kept'
 import { useLoad } from './shared/load'
-import { runs } from './shared/tryout'
 import { disconnect, useWallet, WalletPicker } from './shared/wallet'
 import { watched } from './shared/watch'
+import { useAtWork, useSealed } from './yours/atWork'
 import { Deeds, Device, Names, Send } from './yours/Cards'
 
 export default function Yours() {
   const { wallet, connect } = useWallet()
   const connecting = useAction()
-  const [sent, setSent] = useState(0)
+  /** How often something that was being sent has ended. The balances are read again then. */
+  const [ended, setEnded] = useState(0)
   const sponsor = throwaway('sponsor').address
   const address = wallet?.address
   const load = useCallback(async () => {
     const all = await allBounties()
     const hunters = [...myHunters(), ...(address ? [address] : [])]
     const trials = await listTrials(all.filter((b) => b.status === 'Broken').map((b) => b.id))
+    forgetPaid(trials)
     return {
       all,
       opened: all.filter((b) => b.offer.sponsor === sponsor || b.offer.sponsor === address),
@@ -35,13 +37,25 @@ export default function Yours() {
   }, [sponsor, address])
   const { value, failed, busy, again } = useLoad(load)
 
+  // A payment from here, or what was started on another page, can end while this one is open.
+  const working = useAtWork(value?.all)
+  const wasWorking = useRef(working)
+  useEffect(() => {
+    if (wasWorking.current && !working) {
+      forgetBounties()
+      void again()
+      setEnded((n) => n + 1)
+    }
+    wasWorking.current = working
+  }, [working])
+
   return (
     <Page title="Yours" lead="The accounts of this tab, and what you did with them. If you use a wallet, connect it to see its bounties too.">
       <div className="split">
         <div className="stack">
           <Waiting all={value?.all} />
           <Card title="Bounties you opened">
-            <Lines value={value && value.opened} empty="None with these accounts.">
+            <Lines value={value && value.opened} busy={busy} empty="None with these accounts.">
               {(bounty) => (
                 <>
                   <StatusTag status={bounty.status} leaving={bounty.leavesAt > 0} />
@@ -51,25 +65,25 @@ export default function Yours() {
             </Lines>
           </Card>
           <Card title="Bounties you broke">
-            <Won value={value} />
+            <Won value={value} busy={busy} />
           </Card>
-          <Watching all={value?.all} />
+          <Watching all={value?.all} busy={busy} />
           <Failed title="The bounties couldn’t be read" failure={failed}>
             <Button quiet busy={busy} onClick={again}>
               Try again
             </Button>
           </Failed>
-          <Send wallet={wallet} onSent={() => setSent((n) => n + 1)} />
+          <Send wallet={wallet} />
           <Names />
-          <Device />
+          <Device working={working} />
         </div>
         <div className="stack">
           <Card title="Throwaway accounts">
-            <Money key={`sponsor ${sent}`} role="sponsor" />
-            <Money key={`hunter ${sent}`} role="hunter" />
+            <Money key={`sponsor ${ended}`} role="sponsor" />
+            <Money key={`hunter ${ended}`} role="hunter" />
             <p className="small muted">{THROWAWAY_WARNING}</p>
           </Card>
-          <BackupCard />
+          <BackupCard working={working} />
           <Card title="Your wallet">
             {wallet ? (
               <p>
@@ -98,8 +112,8 @@ export default function Yours() {
   )
 }
 
-function Lines({ value, empty, children }: { value?: Bounty[]; empty: string; children: (bounty: Bounty) => ReactNode }) {
-  if (!value) return <Spinner label="Looking through the bounties" />
+function Lines({ value, busy, empty, children }: { value?: Bounty[]; busy: boolean; empty: string; children: (bounty: Bounty) => ReactNode }) {
+  if (!value) return busy ? <Spinner label="Looking through the bounties" /> : <p className="muted">Couldn’t be read.</p>
   if (value.length === 0) return <p className="muted">{empty}</p>
   return (
     <ul className="tools-list">
@@ -115,14 +129,14 @@ function Lines({ value, empty, children }: { value?: Bounty[]; empty: string; ch
   )
 }
 
-function Won({ value }: { value?: { won: Bounty[]; trials: Map<number, Trial> } }) {
+function Won({ value, busy }: { value?: { won: Bounty[]; trials: Map<number, Trial> }; busy: boolean }) {
   const sums = Object.values(TOKENS).flatMap((token) => {
     const sum = value?.won.filter((b) => b.offer.token === token).reduce((all, b) => all + b.offer.reward, 0n) ?? 0n
     return sum > 0n ? [{ token, sum }] : []
   })
   return (
     <>
-      <Lines value={value?.won} empty="None with these accounts yet.">
+      <Lines value={value?.won} busy={busy} empty="None with these accounts yet.">
         {({ id }) => <a href={to.trial(id)}>See the trial</a>}
       </Lines>
       {sums.length > 0 && (
@@ -139,21 +153,21 @@ function Won({ value }: { value?: { won: Bounty[]; trials: Map<number, Trial> } 
 
 /** Attacks that were sealed but not paid, on every bounty. A forgotten one is of no use to anybody. */
 function Waiting({ all }: { all?: Bounty[] }) {
-  const [attacks, setAttacks] = useState(allSealed)
+  const attacks = useSealed()
   const [leaving, setLeaving] = useState<string | null>(null)
   if (attacks.length === 0) return null
   return (
     <Card title="Sealed, but not paid yet">
       <ul className="tools-list">
         {attacks.map((attack) => {
-          const { id, fingerprint, steps } = attack
+          const { id, fingerprint, steps, sealLedger } = attack
           const status = all?.find((bounty) => bounty.id === id)?.status
           return (
             <li key={fingerprint}>
               <span>
                 <a href={to.bounty(id)}>Bounty {id}</a> <span className="muted">{steps.map((step) => step.func).join(', ')}</span>
               </span>
-              <span className="small">{status && (status === 'Open' ? 'Still open: go there to strike' : `Too late, it is ${status.toLowerCase()}`)}</span>
+              <span className="small">{status && (status === 'Open' ? (sealLedger === null ? 'The seal isn’t confirmed' : 'Still open: go there to strike') : `Too late, it is ${status.toLowerCase()}`)}</span>
               {leaving !== fingerprint ? (
                 <Button quiet aria-label={`Discard the attack on bounty ${id}`} onClick={() => setLeaving(fingerprint)}>
                   Discard
@@ -165,7 +179,7 @@ function Waiting({ all }: { all?: Bounty[] }) {
                     quiet
                     onClick={() => {
                       forgetSealed(attack)
-                      setAttacks(allSealed())
+                      setLeaving(null)
                     }}
                   >
                     Discard it for good
@@ -183,12 +197,12 @@ function Waiting({ all }: { all?: Bounty[] }) {
   )
 }
 
-function Watching({ all }: { all?: Bounty[] }) {
+function Watching({ all, busy }: { all?: Bounty[]; busy: boolean }) {
   const [list] = useKept(watched)
   if (list.length === 0) return null
   return (
     <Card title="Bounties you watch">
-      <Lines value={all?.filter(({ id }) => list.includes(id))} empty="They aren’t on testnet any more.">
+      <Lines value={all?.filter(({ id }) => list.includes(id))} busy={busy} empty="They aren’t on testnet any more.">
         {({ status, leavesAt }) => <StatusTag status={status} leaving={leavesAt > 0} />}
       </Lines>
     </Card>
@@ -198,7 +212,7 @@ function Watching({ all }: { all?: Bounty[] }) {
 function Money({ role }: { role: 'sponsor' | 'hunter' }) {
   const { address } = throwaway(role)
   const load = useCallback(() => Promise.all([balanceOf(address, TOKENS.XLM), balanceOf(address, TOKENS.USDC)]), [address])
-  const { value, again } = useLoad(load)
+  const { value, failed: unread, busy: reading, again } = useLoad(load)
   const { busy, failed, run } = useAction()
   const [xlm, usdc] = value ?? []
   return (
@@ -216,6 +230,11 @@ function Money({ role }: { role: 'sponsor' | 'hunter' }) {
           ]}
         />
       )}
+      <Failed title="The balances couldn’t be read" failure={unread}>
+        <Button quiet busy={reading} onClick={again}>
+          Try again
+        </Button>
+      </Failed>
       {value && xlm == null && (
         <Button
           quiet
@@ -238,11 +257,22 @@ function Money({ role }: { role: 'sponsor' | 'hunter' }) {
 
 /** Changes the accounts, so everything that this tab has in memory about the old ones has to go. */
 function begin(change: () => void) {
+  // The reload would bring back nothing, and lose the accounts that are here now.
+  if (!canKeep('tab')) throw new PeiraError('This browser doesn’t let Peira keep anything, so this can’t be done here.')
+  // Otherwise the bounty's page wouldn't look for what the old hunter has sealed.
+  allSealed().forEach(({ hunter }) => rememberHunter(hunter))
   change()
   window.location.reload()
 }
 
-function BackupCard() {
+/** An attack stays in the tab, but it can only pay the account that sealed it. */
+function OldHunter() {
+  const own = throwaway('hunter').address
+  if (!useSealed().some(({ hunter }) => hunter === own)) return null
+  return <p>A sealed attack of yours is still waiting. You can strike with it later from a wallet, but it pays the old hunter, so save a backup first.</p>
+}
+
+function BackupCard({ working }: { working: boolean }) {
   const [file, setFile] = useState<Backup | null>(null)
   const [renewing, setRenewing] = useState(false)
   const [password, setPassword] = useState('')
@@ -250,7 +280,6 @@ function BackupCard() {
   const [locked, setLocked] = useState<string | null>(null)
   const [key, setKey] = useState('')
   const { busy, failed, run } = useAction()
-  const running = Object.values(runs).some((one) => one.get().state === 'running')
 
   return (
     <Card title="Keep them, or start afresh">
@@ -270,11 +299,11 @@ function BackupCard() {
         >
           Save a backup
         </Button>
-        <FileButton accept=".json,application/json" disabled={running} onFile={(chosen) =>
+        <FileButton accept=".json,application/json" disabled={working} onFile={(chosen) =>
             run('read', async () => {
               setFile(null)
               setLocked(null)
-              const text = await readSmall(chosen)
+              const text = await readSmall(chosen, 10_000_000)
               if (isLocked(text)) setLocked(text)
               else setFile(readBackup(text))
             })
@@ -282,11 +311,11 @@ function BackupCard() {
         >
           Restore a backup
         </FileButton>
-        <Button quiet disabled={running} onClick={() => setRenewing(true)}>
+        <Button quiet disabled={working} onClick={() => setRenewing(true)}>
           New accounts
         </Button>
       </div>
-      {running && <p className="small muted">You can change accounts when the running attack has finished.</p>}
+      {working && <p className="small muted">Something is being sent. You can change accounts when that has finished.</p>}
       {locked && (
         <form
           className="tools-name"
@@ -305,21 +334,25 @@ function BackupCard() {
           </Button>
         </form>
       )}
-      <Failed title={failed?.at === 'save' ? 'Not saved' : 'Not restored'} failure={failed} />
+      <Failed title={failed?.at === 'save' ? 'Not saved' : failed?.at === 'change' ? 'Not changed' : 'Not restored'} failure={failed} />
       {file && (
         <Notice title="Replace the accounts of this tab?">
           <p>
             The backup brings two accounts and {file.sealed.length === 1 ? '1 sealed attack' : `${file.sealed.length} sealed attacks`}. The
             accounts you have here now are lost, unless you save them first.
           </p>
+          <OldHunter />
           <div className="row">
             <Button
               quiet
+              disabled={working}
               onClick={() =>
-                begin(() => {
-                  restore(file)
-                  file.sealed.forEach(({ hunter }) => rememberHunter(hunter))
-                })
+                run('change', async () =>
+                  begin(() => {
+                    restore(file)
+                    file.sealed.forEach(({ hunter }) => rememberHunter(hunter))
+                  }),
+                )
               }
             >
               Replace them
@@ -333,8 +366,9 @@ function BackupCard() {
       {renewing && (
         <Notice title="Make two new accounts?">
           <p>The old ones are lost, unless you save them first. Rewards that they locked can then only be won, not taken back.</p>
+          <OldHunter />
           <div className="row">
-            <Button quiet onClick={() => begin(newAccounts)}>
+            <Button quiet disabled={working} onClick={() => run('change', async () => begin(newAccounts))}>
               Make new ones
             </Button>
             <Button quiet onClick={() => setRenewing(false)}>

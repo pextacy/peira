@@ -88,17 +88,20 @@ export interface Rehearsal {
 /**
  * The transactions of a bounty. The RPC server only keeps events for some days, so a hash can be
  * missing: then it is null, and the page should say that it is no longer available, not hide it.
+ * If `unanswered`, a server didn't answer, so it may still be there and trying again can help.
  */
 export interface BountyTxs {
   open: string | null;
-  seals: { tx: string; hunter: string }[];
-  /** The seal that belongs to the winning strike, if known. */
+  seals: { tx: string; hunter: string; fingerprint: string }[];
+  /** The seal that belongs to the winning strike. null unless that is certain. */
   seal: string | null;
   strike: string | null;
   announce: string | null;
   withdraw: string | null;
   /** False if older events may be missing, so `seals` may be incomplete too. */
   complete: boolean;
+  /** True if a source couldn't be read. */
+  unanswered: boolean;
 }
 
 /** An account that can sign: a throwaway one in this browser, or a wallet. */

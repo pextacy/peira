@@ -1,6 +1,9 @@
 #![no_std]
-//! A check for a Peira bounty. After an attack the arena calls `broken` once, and pays if the
-//! answer is true. If this contract fails or gives no answer, the attack doesn't count.
+//! A check for a Peira bounty. In every trial the arena asks the same copy of this contract several
+//! times: once after the opening scene, and again after every step of the attack.
+//! After the scene `broken` has to answer false. If it answers true or not at all, the bounty can't
+//! be opened. After the attack only the last answer counts: true pays, and no answer doesn't.
+//! So `broken` should only read, and keep nothing for the next time.
 use soroban_sdk::{contract, contractclient, contractimpl, token::TokenClient, Address, Env};
 
 /// The functions of your own contract that the check wants to ask. Change them to fit it.

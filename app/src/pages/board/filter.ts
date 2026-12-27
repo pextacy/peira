@@ -76,16 +76,18 @@ export interface Own {
   watched: readonly number[]
   hidden: readonly number[]
   accounts: readonly string[]
+  /** Names given to addresses, which the board shows instead of them. */
+  names?: Readonly<Record<string, string>>
 }
 
 const ruleKind = ({ offer: { rule } }: Bounty) => (typeof rule === 'string' ? rule : 'Solvent' in rule ? 'Solvent' : 'Check')
 
-function fits(bounty: Bounty, filter: Filter, { watched, hidden, accounts }: Own): boolean {
+function fits(bounty: Bounty, filter: Filter, { watched, hidden, accounts, names }: Own): boolean {
   const { id, offer, attempts, status, leavesAt } = bounty
   const min = parseAmount(filter.min)
   const example = exampleOf(offer.target)
   const q = filter.q.trim().toLowerCase().replace(/^#/, '')
-  const words = [offer.sponsor, offer.target, example?.title ?? ''].map((word) => word.toLowerCase())
+  const words = [offer.sponsor, names?.[offer.sponsor] ?? '', offer.target, example?.title ?? ''].map((word) => word.toLowerCase())
   if (typeof offer.rule === 'object') words.push('Solvent' in offer.rule ? offer.rule.Solvent[0].toLowerCase() : offer.rule.Check)
   return (
     (!q || String(id) === q || (!/^\d{1,9}$/.test(q) && words.some((word) => word.includes(q)))) &&

@@ -4,7 +4,7 @@ import { CopyButton } from './actions'
 import { BalanceChart } from './Chart'
 import { coinCount, coins } from './format'
 import { Balance, Button } from './parts'
-import { argText } from './words'
+import { argText, stoppedText } from './words'
 
 /** One call: `give(hunter, hunter, 1,000)`. `children` go on the right, for example buttons. */
 export function StepRow({ step, number, children }: { step: Step; number?: number; children?: ReactNode }) {
@@ -99,7 +99,6 @@ export function TrialRecord({
   const breakAt = failed === undefined && stoodUntil < moments.length - 1 ? stoodUntil + 1 : undefined
   const late = (i: number) => ({ '--turn': i }) as CSSProperties
   const run = failed === undefined ? steps : steps.slice(0, failed + 1)
-  const skipped = steps.length - run.length
 
   return (
     <ol className={play ? 'record play' : 'record'}>
@@ -128,7 +127,7 @@ export function TrialRecord({
                 <StepRow step={step} number={i + 1} />
                 {now && <Holdings now={now} before={moments[i]} />}
                 {i === failed && <p className="record-failed">This step failed, so the attack stopped here.</p>}
-                {now?.broken && !after && <p className="record-note">Broken for a moment, then repaired. Only the end counts.</p>}
+                {now?.broken && i + 1 < stoodUntil && <p className="record-note">Broken for a moment, then repaired. Only the end counts.</p>}
               </>
             )}
           </li>
@@ -136,7 +135,7 @@ export function TrialRecord({
       })}
       {breakAt === undefined && (
         <li className="slab record-end" style={late(run.length + 1)}>
-          {failed === undefined ? 'The rule held.' : skipped > 0 ? `${skipped} later ${skipped === 1 ? 'step' : 'steps'} not run. Nothing was broken.` : 'Nothing was broken.'}
+          {failed === undefined ? 'The rule held.' : stoppedText(moments, failed, steps.length)}
         </li>
       )}
     </ol>

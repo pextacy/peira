@@ -1,8 +1,8 @@
 // Talks to the testnet RPC server: reads the arena, checks what a signature would approve, and sends.
-import { Account as Source, Address, hash, Operation, rpc, scValToNative, StrKey, type Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Account as Source, Address, hash, Keypair, Operation, rpc, scValToNative, StrKey, type Transaction, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { ARENA, deployment, PASSPHRASE, TOKENS, USDC_ISSUER } from "./config.ts";
 import * as encode from "./encode.ts";
-import { ArenaError, OutsideError, PeiraError, simulationError } from "./errors.ts";
+import { ArenaError, explain, OutsideError, PeiraError, simulationError } from "./errors.ts";
 import { storyOf, workOf } from "./story.ts";
 import type { Account, Bounty, Offer, Rehearsal, Sent, Step, Trial } from "./types.ts";
 
@@ -74,7 +74,7 @@ export async function getBounty(id: number): Promise<Bounty> {
   const found = await bountyRecord(id);
   if (found) return encode.readBounty(id, found.value);
   if (id >= 1 && id <= (await getCount())) {
-    throw new PeiraError("The network has archived this bounty, because nobody touched it for about 90 days.");
+    throw new PeiraError("The network has archived this bounty. It does that after about 90 days, unless the bounty was used shortly before.");
   }
   throw new PeiraError("There is no bounty with this number.", { code: ArenaError.NotFound });
 }
@@ -245,6 +245,8 @@ interface SendOptions extends Follow {
   inspect?: (sim: rpc.Api.SimulateTransactionSuccessResponse, failed?: string) => void;
   /** In stroops. */
   maxFee?: bigint;
+  /** What everybody can see now if a try was included but failed. */
+  reveals?: string;
 }
 
 /**
@@ -256,7 +258,7 @@ interface SendOptions extends Follow {
  */
 async function send(
   account: Account, operation: xdr.Operation,
-  { approves, after = 0, onSend, inspect, maxFee = MAX_FEE }: SendOptions,
+  { approves, after = 0, onSend, inspect, maxFee = MAX_FEE, reveals = "" }: SendOptions,
 ): Promise<Sent<ScVal | undefined>> {
   let failed: string | undefined;
   for (let attempt = 0; attempt < TRIES[account.kind]; attempt++) {
@@ -275,9 +277,15 @@ async function send(
       throw new PeiraError(`Not signed: the network fee would be unusually high, more than ${maxFee / 10_000_000n} XLM.`, { detail: `${tx.fee} stroops` });
     }
 
-    const signed = TransactionBuilder.fromXDR(await account.sign(tx.toXDR()), PASSPHRASE);
+    const answer = await account.sign(tx.toXDR()).catch((error: unknown) => {
+      if (!failed) throw error;
+      // "Nothing was sent" would be wrong here.
+      throw new PeiraError(`Not sent again, because the wallet didn't sign. An earlier try was sent and failed.${reveals}`, { tx: failed, detail: explain(error) });
+    });
+    const signed = TransactionBuilder.fromXDR(answer, PASSPHRASE);
     const hashHex = encode.toHex(tx.hash());
     if (encode.toHex(signed.hash()) !== hashHex) throw changedByWallet();
+    await checkSigner(account, signed);
     onSend?.(hashHex);
     const result = await submit(signed, hashHex);
     if (result.status === "retry") continue;
@@ -325,6 +333,7 @@ async function submit(tx: Signed, hashHex: string): Promise<Outcome> {
     if (reason === "txTooLate") {
       throw new PeiraError("The transaction expired before it reached testnet. Sign within five minutes, and check that your computer's clock is right. Then try again.", { detail: reason });
     }
+    if (reason === "txBadAuth") throw wrongSigner(reason);
     throw new PeiraError("Testnet refused the transaction.", { detail: reason });
   }
   let unanswered = 0;
@@ -341,7 +350,7 @@ async function submit(tx: Signed, hashHex: string): Promise<Outcome> {
 }
 
 const unconfirmed = (tx: string) =>
-  new PeiraError("The transaction was sent, but testnet hasn't confirmed it yet. Check your connection.", { tx });
+  new PeiraError("The transaction was sent, but testnet hasn't confirmed it yet. Check your connection.", { tx, pending: true });
 
 /** Sends an operation that calls no contract, for example a trustline. */
 export async function sendClassic(account: Account, operation: xdr.Operation): Promise<Sent> {
@@ -349,6 +358,7 @@ export async function sendClassic(account: Account, operation: xdr.Operation): P
   const signed = TransactionBuilder.fromXDR(await account.sign(tx.toXDR()), PASSPHRASE);
   const hashHex = encode.toHex(tx.hash());
   if (encode.toHex(signed.hash()) !== hashHex) throw changedByWallet();
+  await checkSigner(account, signed);
   const result = await submit(signed, hashHex);
   if (result.status !== "done") throw new PeiraError("Testnet didn't accept the transaction. Try again in a moment.");
   return { tx: hashHex, ledger: result.ledger, value: undefined };
@@ -356,6 +366,18 @@ export async function sendClassic(account: Account, operation: xdr.Operation): P
 
 const changedByWallet = () =>
   new PeiraError("Not sent: the wallet returned a different transaction than the one it was asked to sign.");
+
+const wrongSigner = (detail?: string) =>
+  new PeiraError("The wallet signed for another network or with another account. Set it to testnet and to the account you connected, then try again.", { detail });
+
+/** Some wallets ignore which network and account they are asked for. Better noticed before anything is sent. */
+async function checkSigner(account: Account, tx: Signed): Promise<void> {
+  const key = Keypair.fromPublicKey(account.address);
+  if (tx.signatures.some(({ signature }) => key.verify(tx.hash(), signature))) return;
+  // An account can have other signers. If it has, or can't be read, testnet decides.
+  const entry = await server.getAccountEntry(account.address).catch(() => null);
+  if (entry?.signers.length === 0) throw wrongSigner();
+}
 
 const done = ({ tx, ledger }: Sent<unknown>): Sent => ({ tx, ledger, value: undefined });
 
@@ -411,7 +433,8 @@ export async function strike(
     const outside = outsiders(sim, copies, [...Object.values(TOKENS), USDC_ISSUER, hunter, ...accepted]);
     if (outside.length) throw new OutsideError(outside, shown || failed !== undefined);
   };
-  const sent = await callArena(account, "strike", args, { ...follow, approves: null, inspect });
+  const reveals = " It showed your attack, so others can copy it now.";
+  const sent = await callArena(account, "strike", args, { ...follow, approves: null, inspect, reveals });
   return { ...sent, value: encode.readTrial(sent.value!) };
 }
 

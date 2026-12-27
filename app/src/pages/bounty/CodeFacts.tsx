@@ -36,7 +36,7 @@ export function CodeFacts({ hash }: { hash: string }) {
       />
       <p className="small muted">The builder writes this into the file, so it is a claim and not a proof.</p>
       <h3>What it can use</h3>
-      {reaches.length === 0 && <p>Only its own memory.</p>}
+      {reaches.length === 0 && <p>None of the things that Peira looks for.</p>}
       {reaches.length > 0 && (
         <ul className="bounty-reaches">
           {reaches.map(({ what, matters }) => (

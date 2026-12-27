@@ -9,12 +9,21 @@ export interface Links {
   open: string | null
   seal: string | null
   strike: string | null
+  /** A public server didn't answer, so what is null may still exist. */
+  unanswered?: boolean
 }
 
-/** `rule` and `why` are the sentences of the page. */
+const names = { open: 'the opening', seal: 'the seal', strike: 'the strike' }
+/** The transactions without a link. */
+const lacking = (txs: Links | undefined) => (['open', 'seal', 'strike'] as const).filter((key) => !txs?.[key])
+/** False if one has no link only because it couldn't be looked up. */
+const lookedUp = (txs: Links | undefined) => (txs && !txs.unanswered) || lacking(txs).length === 0
+
+/** `rule` and `why` are the sentences of the page. Without `txs` the transactions couldn't be loaded. */
 export function reportOf(bounty: Bounty, trial: Trial, words: { rule: string; why: string }, txs: Links | undefined, url: string): string {
   const { id, offer } = bounty
   const breakAt = trial.moments.map((m) => m.broken).lastIndexOf(false) + 1
+  const missing = lacking(txs).map((key) => names[key])
   const link = (name: string, tx: string | null | undefined) => (tx ? [`- ${name}: [${tx.slice(0, 8)}](${txUrl(tx)})`] : [])
   return [
     `# Peira trial ${id}`,
@@ -46,6 +55,7 @@ export function reportOf(bounty: Bounty, trial: Trial, words: { rule: string; wh
     ...link('Opened', txs?.open),
     ...link('Sealed', txs?.seal),
     ...link('Run and paid', txs?.strike),
+    ...(missing.length ? [`- ${lookedUp(txs) ? 'Not found, or not certain' : 'Couldn’t be looked up when this was saved'}: ${missing.join(', ')}`] : []),
     `- This trial: ${url}`,
     '',
     'The record says that this rule was broken by this attack. It says nothing about other bugs.',
@@ -59,7 +69,7 @@ export function recordOf(bounty: Bounty, trial: Trial, txs: Links | undefined): 
   }))
   const { open = null, seal = null, strike = null } = txs ?? {}
   return JSON.stringify(
-    { peira: 'trial', bounty: bounty.id, sponsor: bounty.offer.sponsor, terms: termsOf(bounty.offer), hunter: trial.hunter, steps: trial.steps, scene: trial.scene, moments, transactions: { open, seal, strike } },
+    { peira: 'trial', bounty: bounty.id, sponsor: bounty.offer.sponsor, terms: termsOf(bounty.offer), hunter: trial.hunter, steps: trial.steps, scene: trial.scene, moments, transactions: { open, seal, strike }, transactionsLookedUp: lookedUp(txs) },
     null,
     2,
   )
