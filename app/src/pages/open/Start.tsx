@@ -10,8 +10,10 @@ const names: ExampleName[] = ['vault', 'level1', 'level2', 'level3', 'fixed']
 /** 10 test XLM. */
 const REWARD = 100_000_000n
 
-export function Start({ onForm, onCode }: { onForm: (form: Form) => void; onCode: (code: Code) => void }) {
+/** `open` counts only at first, so nothing closes while it is used. */
+export function Start({ open, onForm, onCode }: { open: boolean; onForm: (form: Form) => void; onCode: (code: Code) => void }) {
   const [example, setExample] = useState<ExampleName>('vault')
+  const [begun] = useState(open)
   const [place, setPlace] = useState('')
   const { busy, failed, run } = useAction()
   const fill = (name: string, terms: () => Promise<Terms>) => run(name, async () => onForm(await formFromTerms(await terms())))
@@ -24,7 +26,7 @@ export function Start({ onForm, onCode }: { onForm: (form: Form) => void; onCode
   }
 
   return (
-    <details>
+    <details open={begun}>
       <summary>No file at hand? Start another way</summary>
       <div className="stack">
         <div className="open-with">
@@ -44,7 +46,7 @@ export function Start({ onForm, onCode }: { onForm: (form: Form) => void; onCode
           </Button>
         </div>
         <div className="open-with">
-          <Field label="Code that is on testnet already" hint="The address of a contract (C…) or the hash of its code. Only the code is taken, not what the contract holds.">
+          <Field label="Code that is on the network already" hint="The address of a contract (C…) or the hash of its code. Only the code is taken, not what the contract holds.">
             {(p) => <input {...p} value={place} autoComplete="off" spellCheck={false} onChange={(e) => setPlace(e.target.value)} />}
           </Field>
           <Button quiet busy={busy === 'chain'} disabled={busy !== null || !place.trim()} onClick={() => run('chain', find)}>

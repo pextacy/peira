@@ -8,7 +8,7 @@ import type { Account } from "./types.ts";
 
 /** Show this wherever a throwaway account is used. */
 export const THROWAWAY_WARNING =
-  "The secret key of a throwaway account is kept unprotected in this browser tab, and is gone when you close the tab. Such an account is for test money only. Never send real money to it.";
+  "The secret key of a throwaway account is kept unprotected in this browser tab, and is gone when you close the tab. Never send real money to it.";
 
 export type Role = "sponsor" | "hunter";
 
@@ -50,7 +50,7 @@ async function askFriendbot(address: string): Promise<void> {
     }
     await new Promise((done) => setTimeout(done, 1500 * (attempt + 1)));
   }
-  throw new PeiraError("Friendbot, the service that hands out test money, didn't answer. Try again in a minute.");
+  throw new PeiraError("Friendbot, the service that funds new accounts, didn't answer. Try again in a minute.");
 }
 
 export interface Wallet {
@@ -146,7 +146,7 @@ export async function sendXlm(from: Account, to: string, amount: bigint): Promis
   if (holds === null || holds < amount + 20_000_000n) throw new PeiraError("The account doesn't hold that much. It has to keep 2 XLM.");
   const plain = `${amount / 10_000_000n}.${String(amount % 10_000_000n).padStart(7, "0")}`;
   const exists = await accountExists(to);
-  if (!exists && amount < 10_000_000n) throw new PeiraError("This account isn't on testnet yet. Its first payment has to be at least 1 XLM.");
+  if (!exists && amount < 10_000_000n) throw new PeiraError("This account isn't on the network yet. Its first payment has to be at least 1 XLM.");
   const { tx } = await sendClassic(
     from,
     exists ? Operation.payment({ destination: to, asset: Asset.native(), amount: plain }) : Operation.createAccount({ destination: to, startingBalance: plain }),

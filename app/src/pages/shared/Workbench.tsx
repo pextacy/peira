@@ -231,7 +231,7 @@ export function Workbench({ bench, locked, quiet }: { bench: Bench; locked: bool
               <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
               Rehearse by itself after every change
             </label>
-            <p className="small muted">The testnet server that runs a rehearsal sees your steps. Other visitors don’t.</p>
+            <p className="small muted">The server that runs a rehearsal sees your steps. Other visitors don’t.</p>
             {/* They stay during a rehearsal, so that nothing typed in them is lost. */}
             {!locked && !editing && (
               <>
@@ -393,7 +393,7 @@ function Cost({ result: { fee, instructions, work } }: { result: Result }) {
   return (
     <>
     <p className="small muted">
-      For this much work the network asks about {xlm} test XLM. A real strike costs more, because it also pays for storing the
+      For this much work the network asks about {xlm} XLM. A real strike costs more, because it also pays for storing the
       record: on Peira’s practice contracts it was 0.17 to 0.29.
       {most && ` It uses ${Math.max(1, Math.round((instructions / most) * 100))}% of the computing that fits into one transaction.`}
     </p>

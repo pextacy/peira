@@ -1,6 +1,7 @@
 // Bugs found in the audit of the board, the network page, the frame and the record, with their numbers.
 // Everything here reads the live testnet and sends nothing.
 import { expect, test, type Page } from '@playwright/test'
+import { unfold } from './unfold.ts'
 import deployment from '../../../deployments/testnet.json' with { type: 'json' }
 import scenes from '../../../examples/scenes.json' with { type: 'json' }
 import { openVault } from './openVault.ts'
@@ -112,12 +113,14 @@ test('round 2, 36, 66: a setting keeps those of another tab, and the board follo
   await page.goto('./#/help')
   const other = await context.newPage()
   await other.goto('./#/help')
+  await other.getByText('Settings', { exact: true }).click()
   await other.getByLabel('Larger text').check()
-  await page.getByLabel('Look').selectOption('light')
+  await page.getByText('Settings', { exact: true }).click()
+  await page.getByLabel('Look').selectOption('dark')
   await other.reload()
+  await other.getByText('Settings', { exact: true }).click()
   await expect(other.getByLabel('Larger text')).toBeChecked()
-  await expect(other.getByLabel('Look')).toHaveValue('light')
-  await page.getByText('More settings').click()
+  await expect(other.getByLabel('Look')).toHaveValue('dark')
   await page.getByLabel('Times in UTC').check()
   await page.goto('./#/board')
   await expect(page.getByText(/^Read at \d\d:\d\d:\d\d UTC\./)).toBeVisible()
@@ -195,6 +198,7 @@ test.describe('on a phone', () => {
 test('33: the keyboard keeps its place when a pressed button disappears', async ({ page }) => {
   const place = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent)
   await page.goto('./#/yours')
+  await unfold(page, 'Keep them, or start afresh')
   await button(page, 'New accounts').press('Enter')
   await button(page, 'Keep the old ones').press('Enter')
   await expect.poll(place).toBe('New accounts')

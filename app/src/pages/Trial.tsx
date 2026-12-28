@@ -6,7 +6,7 @@ import {
 import { fullUrl, queryOf, to, useHash } from '../router'
 import { useShortcuts } from '../shell/keys'
 import {
-  AddressLink, Button, ButtonLink, Card, coinCount, coins, Facts, Page, date, RecordViews, Reward, ruleText, short, span, Spinner, StepList, TxLink, units,
+  AddressLink, Button, ButtonLink, Card, coinCount, coins, Facts, Fold, Page, date, RecordViews, Reward, ruleText, short, span, Spinner, StepList, TxLink, units,
 } from '../ui'
 import { allBounties } from './shared/everything'
 import { Failed } from './shared/failure'
@@ -38,7 +38,7 @@ export default function Trial({ id }: { id: number }) {
   if (!value) {
     return (
       <Page title={title}>
-        <Spinner label="Reading the trial from testnet" />
+        <Spinner label="Reading the trial from the network" />
       </Page>
     )
   }
@@ -91,7 +91,7 @@ function Broken({ title, bounty, trial }: { title: string; bounty: Bounty; trial
         <div className="stack">
           <h2>The attack, step by step</h2>
           <p className="muted">
-            It ran on a fresh copy of the contract. The coins are play money, made for this trial only.
+            On a fresh copy of the contract, with play money.
           </p>
           <RecordViews
             // A link to another step of the same trial begins again there.
@@ -113,6 +113,7 @@ function Broken({ title, bounty, trial }: { title: string; bounty: Bounty; trial
               items={[
                 ['Paid to', <AddressLink address={trial.hunter} />],
                 ['Offered by', <AddressLink address={offer.sponsor} />],
+                ['For', <a href={to.bounty(bounty.id)}>Bounty {bounty.id}</a>],
               ]}
             />
             <div>
@@ -133,9 +134,9 @@ function Broken({ title, bounty, trial }: { title: string; bounty: Bounty; trial
               </>
             )}
           </Card>
-          <Card title="What was left behind">
+          <Fold title="What was left behind">
             <p className="muted">
-              These contracts were made for this trial, and anyone can inspect them. After about a week testnet archives them,
+              These contracts were made for this trial, and anyone can inspect them. After about a week the network archives them,
               and somebody has to restore them first.
             </p>
             <Facts
@@ -146,10 +147,7 @@ function Broken({ title, bounty, trial }: { title: string; bounty: Bounty; trial
                 ['Victim', <AddressLink address={trial.scene.victim} />],
               ]}
             />
-          </Card>
-          <ButtonLink href={to.bounty(bounty.id)} quiet>
-            See bounty {bounty.id}
-          </ButtonLink>
+          </Fold>
         </div>
       </div>
     </Page>

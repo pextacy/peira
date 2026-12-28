@@ -36,13 +36,13 @@ export async function askServers(): Promise<Answer[]> {
     ask("Arena", "The contract that runs the attacks and pays", async () => `${await getCount()} bounties opened so far`),
     ask("Horizon", "Finds older transactions", async () => (await get(HORIZON), "Answers")),
     // Without an address it hands out nothing and only complains, which is an answer too.
-    ask("Friendbot", "Hands out the test money", async () => (await get(FAUCET), "Answers")),
+    ask("Friendbot", "Funds new accounts", async () => (await get(FAUCET), "Answers")),
   ]);
 }
 
 /** The code hash of a contract on testnet (C…). */
 export async function codeOf(contract: string): Promise<string> {
-  const missing = new PeiraError("There is no contract with this address on testnet.");
+  const missing = new PeiraError("There is no contract with this address on the network.");
   if (!StrKey.isValidContract(contract)) throw missing;
   const entry = await server.getContractData(contract, xdr.ScVal.scvLedgerKeyContractInstance()).catch((error: unknown) => {
     // Anything else says nothing about the contract, for example a lost connection.
@@ -180,7 +180,7 @@ export function maxInstructions(): Promise<number> {
   const key = () => xdr.LedgerKey.configSetting(new xdr.LedgerKeyConfigSetting({ configSettingId: xdr.ConfigSettingId.configSettingContractComputeV0 }));
   limit ??= server.getLedgerEntries(key()).then(({ entries }) => {
     const val = entries[0]?.val;
-    if (val?.type !== "configSetting" || val.value.type !== "configSettingContractComputeV0") throw new PeiraError("The limits of testnet couldn't be read.");
+    if (val?.type !== "configSetting" || val.value.type !== "configSettingContractComputeV0") throw new PeiraError("The limits of the network couldn't be read.");
     return Number(val.value.value.txMaxInstructions);
   });
   limit.catch(() => (limit = undefined));

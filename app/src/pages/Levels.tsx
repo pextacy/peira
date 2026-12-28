@@ -1,18 +1,21 @@
-import { getExample } from '../chain'
+import { exampleOf, getExample, TRY_REWARD } from '../chain'
 import { to } from '../router'
-import { ButtonLink, Card, coins, Facts, Page, ruleText, StepList } from '../ui'
+import { ButtonLink, Card, coins, Emblem, Facts, Page, Reward, ruleName, ruleText, StepList } from '../ui'
 import { Attack } from './levels/Attack'
 import { Hints } from './levels/Hints'
 import { NormalUse } from './levels/NormalUse'
 import { Source, sources } from './levels/source'
+import { allBounties } from './shared/everything'
 import { useKept } from './shared/kept'
+import { useLoad } from './shared/load'
 import { solved } from './shared/tryout'
 import './levels/levels.css'
 
 const levels = [
-  { name: 'level1', difficulty: 'Easy' },
-  { name: 'level2', difficulty: 'Medium' },
-  { name: 'level3', difficulty: 'Hard' },
+  // The harder it is, the fewer cracks show.
+  { name: 'level1', difficulty: 'Easy', crack: 0.32 },
+  { name: 'level2', difficulty: 'Medium', crack: 0.16 },
+  { name: 'level3', difficulty: 'Hard', crack: 0 },
 ] as const
 
 export default function Levels({ level }: { level?: number }) {
@@ -21,17 +24,30 @@ export default function Levels({ level }: { level?: number }) {
 
 function Overview() {
   const [done] = useKept(solved)
+  const { value: all } = useLoad(allBounties)
+  const broken = (name: string) => all?.filter(({ status, offer }) => status === 'Broken' && exampleOf(offer.target)?.name === name).length
   return (
     <Page
       title="Three contracts to break"
-      lead="Each one has a bug, planted on purpose. Read the code, build an attack from the contract’s own functions, and get paid in test money. You need no wallet."
+      lead="Each one has a bug, planted on purpose. Read the code, build an attack from the contract’s own functions, and get paid. You need no wallet."
     >
-      <div className="grid">
-        {levels.map(({ name, difficulty }, i) => {
-          const { title, description } = getExample(name)
+      <div className="grid levels-cards">
+        {levels.map(({ name, difficulty, crack }, i) => {
+          const { title, description, rule } = getExample(name)
           return (
             <Card key={name} title={title} aside={<span className="muted">{difficulty}</span>}>
+              <div className="levels-stone">
+                <Emblem to={done[name] ? 1 : crack} />
+              </div>
               <p>{description}</p>
+              <Facts
+                items={[
+                  ['Rule', ruleName(rule)],
+                  ['Reward', <Reward amount={TRY_REWARD} token="XLM" />],
+                  ['Length', `${sources[name].trim().split('\n').length} lines of Rust`],
+                  ['Broken', all ? `${broken(name)} ${broken(name) === 1 ? 'time' : 'times'} so far` : '…'],
+                ]}
+              />
               {done[name] && (
                 <p>
                   You broke it: <a href={to.trial(done[name])}>trial {done[name]}</a>
@@ -43,6 +59,40 @@ function Overview() {
             </Card>
           )
         })}
+      </div>
+      <div className="split">
+        <Card title="How to go about it">
+          <ol className="help-steps">
+            <li>
+              <strong>Read the code.</strong> Ask of every function: who may call it, and what does it forget to check?
+            </li>
+            <li>
+              <strong>Build the attack.</strong> Press the functions you want to call, in order, and fill in who and how much.
+            </li>
+            <li>
+              <strong>Rehearse it.</strong> You see the balances after every step. If the rule holds, change a step and try again.
+            </li>
+            <li>
+              <strong>Strike.</strong> Once a rehearsal breaks the rule, the same steps bring you the reward.
+            </li>
+          </ol>
+        </Card>
+        <Card title="The three rules">
+          <dl className="help-words one">
+            <div>
+              <dt>No profit</dt>
+              <dd className="muted">The attacker must not end up with more coins than they came with.</dd>
+            </div>
+            <div>
+              <dt>Solvent</dt>
+              <dd className="muted">The contract must hold at least as many coins as it says it owes.</dd>
+            </div>
+            <div>
+              <dt>Own check</dt>
+              <dd className="muted">A small contract of the sponsor looks at the end and says whether it is broken.</dd>
+            </div>
+          </dl>
+        </Card>
       </div>
     </Page>
   )
@@ -71,7 +121,7 @@ function Level({ level }: { level: number }) {
 
       <Card title="The contract">
         <p className="muted">
-          The file’s opening comment gives the bug away, so it is left out here. Nothing else is changed.
+          Unchanged, except that the opening comment is left out: it gives the bug away.
         </p>
         <Source code={sources[name]} label={`Source code of ${title}`} file={`${name}.rs`} />
         {ownCheck && (

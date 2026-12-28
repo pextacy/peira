@@ -124,7 +124,7 @@ export function Hunt({
             built to make that happen, even after a good rehearsal. Read its code first.
           </p>
           <p className="muted">
-            The network fee of a strike is usually below 1 test XLM. If a contract makes it more than 10, nothing is signed.
+            The network fee of a strike is usually below 1 XLM. If a contract makes it more than 10, nothing is signed.
           </p>
           <Payee token={offer.token} account={payee} setAccount={setPayee} locked={running}>
             {(account) => (

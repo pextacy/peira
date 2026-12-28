@@ -12,18 +12,30 @@
   list-style: none;
 }
 
-/* Open: slabs, with the reward as the largest thing on each. */
+/* Open: one list in one frame, with the reward as the largest thing in each line. */
 .board-open {
-  gap: 0.5rem;
+  background: var(--slab);
+  border: 1px solid var(--edge);
+  border-radius: var(--round);
+}
+
+.board-open {
+  box-shadow: var(--lift);
+  overflow: hidden;
+}
+.board-row:hover {
+  background: var(--wash);
+}
+.board-row + .board-row {
+  border-top: 1px solid var(--edge);
 }
 .board-row {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.9rem 2rem;
-  padding: clamp(1rem, 3vw, 1.5rem);
-  background: var(--slab);
-  border-radius: var(--round);
+  align-items: center;
+  gap: 0.5rem 2rem;
+  padding: 0.9rem clamp(1rem, 3vw, 1.4rem);
 }
 .board-what {
   align-content: start;
@@ -36,18 +48,20 @@
 .board-stakes {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
+  flex: 1 1 100%;
+  justify-content: space-between;
   gap: 0.25rem 1rem;
   min-width: 0;
 }
 @media (min-width: 44rem) {
   .board-stakes {
-    flex-direction: column;
-    align-items: flex-end;
+    flex: 0 1 auto;
+    justify-content: flex-end;
   }
 }
 
-/* Closed: plain lines on the bare stone. */
+/* Closed: plain lines on the page. */
 .board-closed {
   margin-top: 1rem;
 }
@@ -82,6 +96,13 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: 0.75rem;
+}
+.board-name {
+  margin-left: 0.4rem;
+  font-weight: 400;
+}
+.board-row .reward.big {
+  font-size: 1.6rem;
 }
 .board-new {
   margin-left: 0.75rem;

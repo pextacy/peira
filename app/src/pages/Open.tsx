@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArgsBuilder, StepBuilder, stepProblem, suggestScene } from '../builder'
 import {
-  type Account, getBounty, type Offer, open, parseAmount, PeiraError, termsOf, tokenSymbol, type TokenSymbol, writeTerms,
+  type Account, freshBounty, getBounty, type Offer, open, parseAmount, PeiraError, termsOf, tokenSymbol, type TokenSymbol, writeTerms,
 } from '../chain'
-import { parse, queryOf, setQuery, useHash } from '../router'
+import { parse, queryOf, setQuery, to, useHash } from '../router'
 import { Button, Card, Facts, Field, Notice, Page, Reward, ruleText, saveFile, Spinner, units } from '../ui'
 import { CodeFile } from './open/CodeFile'
 import { Fit } from './open/Fit'
@@ -33,7 +33,7 @@ function startOver() {
 const reason = (error: unknown): NotOpened => ({ ...failure(error), pending: error instanceof PeiraError && error.pending })
 
 function failureTitle(at: 'form' | 'ready', { pending }: NotOpened): string {
-  if (pending) return 'Testnet didn’t confirm it. Look it up before you try again'
+  if (pending) return 'The network didn’t confirm it. Look it up before you try again'
   return at === 'form' ? 'The opening doesn’t work yet' : 'The bounty wasn’t opened'
 }
 
@@ -210,7 +210,7 @@ export default function Open() {
               read={readCode}
               onChange={useCode}
             />
-            <Start onForm={fillIn} onCode={useCode} />
+            <Start open={!contract} onForm={fillIn} onCode={useCode} />
             {like && filling.busy && <Spinner label={`Filling in the terms of bounty ${like}`} />}
             <Failed title="The terms couldn’t be filled in" failure={filling.failed} />
             {changes && (
@@ -300,7 +300,7 @@ export default function Open() {
                     )}
                   </Field>
                 </div>
-                <p className="small muted">Testnet tokens, without real value. The reward stays locked until somebody wins it or you take it back.</p>
+                <p className="small muted">The reward stays locked until somebody wins it or you take it back.</p>
                 <Payer
                   account={account}
                   token={form.token}
@@ -314,6 +314,27 @@ export default function Open() {
           )}
         </fieldset>
 
+        {!contract && (
+          <Card title="What comes next">
+            <ol className="help-steps" start={2}>
+              <li>
+                <strong>The opening scene.</strong> What a victim has done before the attacker arrives, for example a deposit.
+              </li>
+              <li>
+                <strong>The rule.</strong> No profit for the attacker, enough coins for what the contract owes, or a check that you wrote.
+              </li>
+              <li>
+                <strong>The reward.</strong> Any amount of XLM or USDC, from a throwaway account or your wallet.
+              </li>
+              <li>
+                <strong>Try it, then open it.</strong> The opening is simulated first. Nothing is locked before you confirm it.
+              </li>
+            </ol>
+            <p className="small muted">
+              To see one that is finished, look at <a href={to.bounty(freshBounty('vault'))}>bounty {freshBounty('vault')}</a>.
+            </p>
+          </Card>
+        )}
         {contract && (
           <div className="open-summary target" ref={summary} tabIndex={-1}>
             <Card title="5. Try it, then open it">
@@ -338,8 +359,8 @@ export default function Open() {
               ) : (
                 (run.at === 'form' || run.at === 'trying') && (
                   <p className="small muted">
-                    Trying locks nothing and needs no signature. It puts your code on testnet, where everyone can read it, and
-                    simulates the opening. A throwaway account pays for that with test money.
+                    Trying locks nothing and needs no signature. It puts your code on the network, where everyone can read it, and
+                    simulates the opening. A throwaway account pays for that with its own XLM.
                   </p>
                 )
               )}
@@ -399,7 +420,7 @@ export default function Open() {
                       </p>
                     </Notice>
                   )}
-                  <p className="small muted">The network fee is about {units(run.fee)} test XLM, on top of the reward.</p>
+                  <p className="small muted">The network fee is about {units(run.fee)} XLM, on top of the reward.</p>
                   <LeftAfter offer={run.offer} fee={run.fee} />
                   <CommandLine offer={run.offer} />
                   <Button busy={run.at === 'opening'} onClick={() => account && openIt(account, run.offer, run.fee)}>

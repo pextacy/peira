@@ -15,7 +15,7 @@ test('the first screen says what happens and offers one press', async ({ page })
   await expect(page.getByText('No wallet needed.')).toBeVisible()
   await expect(page.getByText('Testnet only')).toBeVisible()
   await expect(page.getByText('Never post a contract that holds real money.')).toBeVisible()
-  await expect(page.getByRole('main').getByRole('listitem')).toHaveText([/deposit\(/, /give\(/, /withdraw\(/])
+  await expect(page.locator('.steps').getByRole('listitem')).toHaveText([/deposit\(/, /give\(/, /withdraw\(/])
   await expect(page).toHaveTitle('Break it, get paid · Peira')
 })
 
@@ -32,7 +32,7 @@ test('level 1 can be solved with the builder', async ({ page }) => {
   await page.getByRole('button', { name: 'Rehearse for free' }).click()
   await expect(page.getByText('It works: the rule broke')).toBeVisible()
   await expect(page.getByText('The rule broke here')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Strike for 50 test XLM' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Strike for 50 XLM' })).toBeEnabled()
 })
 
 async function addStep(page: Page, func: string, values: Record<string, string>) {

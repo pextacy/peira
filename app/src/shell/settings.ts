@@ -14,7 +14,7 @@ export interface Settings {
   whole?: boolean
 }
 
-export const settings = kept<Settings>('settings', { look: 'dark', large: false, keys: true }, { device: true })
+export const settings = kept<Settings>('settings', { look: 'light', large: false, keys: true }, { device: true })
 
 const deviceIsLight = window.matchMedia('(prefers-color-scheme: light)')
 
@@ -28,7 +28,7 @@ export function applySettings() {
   root.dataset.text = large ? 'large' : 'normal'
   root.dataset.contrast = contrast ? 'strong' : 'normal'
   root.dataset.motion = still ? 'none' : 'normal'
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#e9ebe6' : '#262d31')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#ffffff' : '#0c1230')
 }
 
 deviceIsLight.addEventListener('change', applySettings)

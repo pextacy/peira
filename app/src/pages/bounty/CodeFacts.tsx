@@ -8,7 +8,7 @@ import { useLoad } from '../shared/load'
 export function CodeFacts({ hash }: { hash: string }) {
   const load = useCallback(async () => {
     const code = await getWasm(hash)
-    if (!code) throw new PeiraError('The code of this contract isn’t on testnet (any more).')
+    if (!code) throw new PeiraError('The code of this contract isn’t on the network (any more).')
     return inspect(code)
   }, [hash])
   const { value, failed, again } = useLoad(load)

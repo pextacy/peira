@@ -17,7 +17,7 @@ export function Checks({ bounty: { id }, trial, strike }: { bounty: Bounty; tria
 
   return (
     <Card title="Check it yourself">
-      <p className="muted">You don’t have to believe this page. Both checks ask testnet, and send nothing.</p>
+      <p className="muted">You don’t have to believe this page. Both checks ask the network, and send nothing.</p>
       <div className="row">
         <Button quiet busy={busy === 'run'} disabled={busy !== null} onClick={() => run('run', async () => setAgain(await rehearse(id, trial.steps)))}>
           Run the attack again

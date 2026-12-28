@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { type Bounty, exampleOf, tokenSymbol } from '../../chain'
+import { type Bounty, exampleOf, titleOf, tokenSymbol } from '../../chain'
 import { to } from '../../router'
 import { Button, Reward } from '../../ui'
 import { attemptsText } from './OpenBounty'
@@ -30,9 +30,9 @@ export function ClosedList({ status, bounties }: { status: 'Broken' | 'Withdrawn
       <ul>
         {all.slice(0, shown).map(({ id, offer, attempts }, i) => (
           <li key={id}>
-            <a ref={i === shown - STEP ? firstNew : undefined} href={broken ? to.trial(id) : to.bounty(id)}>{broken ? `See how bounty ${id} was broken` : `Bounty ${id}`}</a>
+            <a ref={i === shown - STEP ? firstNew : undefined} href={broken ? to.trial(id) : to.bounty(id)} aria-label={broken ? `See how bounty ${id} was broken` : undefined}>Bounty {id}</a>
             <span className="board-note">
-              {attemptsText(attempts)}
+              {titleOf(offer.target) ?? attemptsText(attempts)}
               {broken && spoiler(offer.target)}
             </span>
             <Reward paid={broken} amount={offer.reward} token={tokenSymbol(offer.token)} />

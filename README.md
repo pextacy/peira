@@ -2,7 +2,9 @@
 
 **Break it. Get paid.** A bounty for smart contracts on Stellar where nobody has to believe the hunter: the network runs the attack, checks the rule and pays, in one transaction.
 
-**Try it: [pextacy.github.io/peira/](https://pextacy.github.io/peira/)** Press **Break a vault now**. No wallet is needed.
+**Try it: [pextacy.github.io/peira/](https://pextacy.github.io/peira/)** Press **Break a vault now**. No wallet is needed. Or watch the [film](https://youtu.be/4s-_vrVNN5Q) (82 seconds).
+
+[![The first screen: “Break it. Get paid.” and the button “Break a vault now”](docs/img/home.png)](https://pextacy.github.io/peira/)
 
 > **Testnet only, and not audited.** Every attack is public. Never post a contract that already holds real money.
 
@@ -11,7 +13,9 @@ Someone who finds a hole in a contract has to show it first and then hope to be 
 
 In Peira, a sponsor posts a contract, a reward, and a rule that must never break. A hunter sends an attack. Stellar makes a fresh copy of the contract, runs the attack on it and checks the rule. If it is broken, the reward is paid **in the same transaction**. If not, everything is undone.
 
-**An example.** A vault lets people deposit coins, give them to each other, and withdraw them. The rule: *the attacker must not end up with more than they came with.* The attacker deposits 1,000 and gives 1,000 to themselves. The vault adds the gift but loses the subtraction, so it now owes them 2,000. They withdraw 2,000, half of it the victim's. The rule is broken, and [50 test XLM arrive](https://stellar.expert/explorer/testnet/tx/0710f57b7480485320f2be20174094fbed98f981f005c34c40e99ef6e13649dd).
+**An example.** A vault lets people deposit coins, give them to each other, and withdraw them. The rule: *the attacker must not end up with more than they came with.* The attacker deposits 1,000 and gives 1,000 to themselves. The vault adds the gift but loses the subtraction, so it now owes them 2,000. They withdraw 2,000, half of it the victim's. The rule is broken, and [50 test XLM arrive](https://stellar.expert/explorer/testnet/tx/0710f57b7480485320f2be20174094fbed98f981f005c34c40e99ef6e13649dd). [Trial 1](https://pextacy.github.io/peira/#/trial/1) shows it step by step:
+
+![Trial 1: the balances after each step, the place where the rule broke, and the payout of 50 XLM](docs/img/trial.png)
 
 ## Who it is for
 - **Sponsors:** teams about to launch a Soroban contract, who want to pay only for attacks that work.
@@ -31,7 +35,7 @@ Then try:
 - **Board:** all bounties of this arena.
 - **Open a bounty:** upload a compiled contract (a .wasm file), choose the rule, build the opening scene.
 - **Yours:** the accounts of this tab, the bounties you opened and broke, and a backup.
-- **How it works** and, at the bottom of every page, **Is testnet working?**
+- **How it works** and, at the bottom of every page, **Is the network working?**
 
 No contract of your own at hand? Under **Start another way** the form fills itself in with one of ours. To try it with a file, take the one from level 1. After the build in [AGENTS.md](AGENTS.md) it is `target/wasm32v1-none/release/level1.wasm`. Without Rust, this command, run in `app/` after `npm ci`, saves the same code from testnet as `level1.wasm`:
 
@@ -84,7 +88,7 @@ There are three kinds of rule: *no profit*, *solvent* (the contract holds at lea
 - **Records end.** The network archives a bounty about 90 days after it was opened. A seal or a notice in its last 30 days keeps it for 90 more. If testnet is reset, everything has to be deployed again.
 
 ## What is unfinished
-- The [two-minute demo video](docs/peira-demo.mp4) has no sound.
+- The voice in the film is synthetic, made with [Kokoro](https://github.com/thewh1teagle/kokoro-onnx).
 - Wallets were tried with a stand-in for a browser extension, not with a real one.
 - No outside developer has tried Peira yet, so whether teams want it is still an open question.
 - The automated browser tests cover the first screen with a real payout, a level, the board, a trial, the phone layout, and a bounty from the opening to the payout. The automated tests run only in Chromium, not in Safari or Firefox.

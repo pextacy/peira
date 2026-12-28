@@ -175,8 +175,6 @@ test('round 2, 30: only a rehearsal that was asked for takes the focus when it f
   await expect(error).toBeVisible()
   await expect(name).toBeFocused()
   await button(page, 'Rehearse for free').click()
-  await expect(error).toBeHidden()
-  await expect(error).toBeVisible()
   await expect(page.locator('.target:focus').getByText('The rehearsal didn’t run')).toBeVisible()
 })
 

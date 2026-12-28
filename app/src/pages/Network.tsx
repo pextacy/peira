@@ -10,7 +10,7 @@ import { useLoad } from './shared/load'
 
 export default function Network() {
   return (
-    <Page title="The network" lead="Whether testnet answers, whether the code there is the published one, and what happened in the arena lately.">
+    <Page title="The network" lead="Whether the network answers, whether the code there is the published one, and what happened in the arena lately.">
       <div className="split">
         <div className="stack">
           <Servers />
@@ -32,7 +32,7 @@ function Servers() {
   const { value: answers, busy, again } = useLoad(askServers)
   const silent = answers?.filter(({ ms }) => ms === null) ?? []
   return (
-    <Card title="Is testnet working?">
+    <Card title="Is the network working?">
       {!answers && <Spinner label="Asking the servers" />}
       {answers && (
         <>
@@ -66,6 +66,8 @@ const happened: Record<EventKind, string> = {
 
 /** So many events are read at first. */
 const NEWEST = 40
+/** And so many are shown. */
+const FIRST = 12
 /** The server is asked for everything that it still remembers. */
 const wholeWeek = async () => ({ complete: true, all: await recentEvents(Infinity) })
 const lately = async () => {
@@ -76,7 +78,7 @@ const lately = async () => {
 function Activity() {
   const [whole, setWhole] = useState(false)
   const [kind, setKind] = useState<EventKind | ''>('')
-  const [shown, setShown] = useState(NEWEST)
+  const [shown, setShown] = useState(FIRST)
   const { value, failed, busy, again } = useLoad(whole ? wholeWeek : lately)
   const { all, complete } = value ?? {}
   const events = all?.filter((event) => !kind || event.kind === kind)
@@ -140,7 +142,7 @@ function Activity() {
           </Button>
         )}
       </div>
-      <p className="small muted">The server remembers about a week. The board has every bounty that is still on testnet.</p>
+      <p className="small muted">The server remembers about a week. The board has every bounty that is still on the network.</p>
     </Card>
   )
 }
@@ -208,7 +210,7 @@ function Totals() {
           ['Paid out', amounts('Broken', true)],
         ]}
       />
-      <p className="small muted">Most of these are visitors who tried Peira and played both sides. It is test money.</p>
+      <p className="small muted">Most of these are visitors who tried Peira and played both sides.</p>
     </Card>
   )
 }
@@ -219,7 +221,7 @@ function Code() {
   return (
     <Card title="Is it the published code?">
       <p className="muted small">
-        This reads the code from testnet, computes its hash here in your browser, and compares it with the hashes in the
+        This reads the code from the network, computes its hash here in your browser, and compares it with the hashes in the
         repository.
       </p>
       <p className="row">
@@ -239,7 +241,7 @@ function Code() {
             {checks.map(({ name, hash, same }) => (
               <li key={name}>
                 <strong>{name}</strong> <code title={hash}>{short(hash, 8, 6)}</code>
-                <span>{same ? 'Matches' : same === null ? 'Not on testnet' : 'Different'}</span>
+                <span>{same ? 'Matches' : same === null ? 'Not found' : 'Different'}</span>
               </li>
             ))}
           </ul>

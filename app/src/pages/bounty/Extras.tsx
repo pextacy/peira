@@ -2,7 +2,7 @@
 import { type ReactNode, useCallback, useState } from 'react'
 import { ARENA, type Bounty, getCount, getSpec, getWasm, hashOf, PeiraError, type Step, termsOf, tokenSymbol, writeTerms } from '../../chain'
 import { fullUrl, to } from '../../router'
-import { Button, ButtonLink, Card, CopyButton, differences, Field, FileButton, Notice, Prose, Reward, saveFile, span, Spinner, StatusTag, units } from '../../ui'
+import { Button, ButtonLink, CopyButton, differences, Field, FileButton, Fold, Notice, Prose, Reward, saveFile, span, Spinner, StatusTag, units } from '../../ui'
 import { allBounties } from '../shared/everything'
 import { Failed, useAction } from '../shared/failure'
 import { useKept } from '../shared/kept'
@@ -56,7 +56,7 @@ export function CodeTools({ hash, name }: { hash: string; name: string }) {
   const save = () =>
     run('save', async () => {
       const code = await getWasm(hash)
-      if (!code) throw new PeiraError('The code of this contract isn’t on testnet (any more).')
+      if (!code) throw new PeiraError('The code of this contract isn’t on the network (any more).')
       if (hashOf(code) !== hash) throw new PeiraError('The server sent different code than it should, so it wasn’t saved.')
       saveFile(`${name}-${hash.slice(0, 8)}.wasm`, code, 'application/wasm')
     })
@@ -130,7 +130,7 @@ export function SameCode({ bounty: { id, offer } }: { bounty: Bounty }) {
   // Open ones first: there an attack can still win something.
   const shown = others.toSorted((a, b) => Number(b.status === 'Open') - Number(a.status === 'Open') || b.id - a.id).slice(0, 5)
   return (
-    <Card title="The same contract elsewhere">
+    <Fold title="The same contract elsewhere" count={others.length} open>
       <p className="small muted">An attack that works on one of them often works on the others, if the scene and the rule are the same.</p>
       <ul className="tools-list">
         {shown.map((other) => (
@@ -144,7 +144,7 @@ export function SameCode({ bounty: { id, offer } }: { bounty: Bounty }) {
         ))}
       </ul>
       {others.length > shown.length && <a href={`${to.board}?q=${offer.target}`}>See all {others.length + 1} on the board</a>}
-    </Card>
+    </Fold>
   )
 }
 
@@ -177,7 +177,7 @@ export function BySponsor({ bounty: { id, offer } }: { bounty: Bounty }) {
   const shown = others.toSorted((a, b) => b.id - a.id).slice(0, 5)
   const count = (status: string) => others.filter((other) => other.status === status).length
   return (
-    <Card title="Also by this sponsor">
+    <Fold title="Also by this sponsor" count={others.length} open>
       <p className="small muted">
         {others.length === 1 ? '1 other bounty' : `${others.length} other bounties`}: {count('Open')} open, {count('Broken')} broken, {count('Withdrawn')} withdrawn.
       </p>
@@ -192,29 +192,21 @@ export function BySponsor({ bounty: { id, offer } }: { bounty: Bounty }) {
         ))}
       </ul>
       {others.length > shown.length && <a href={`${to.board}?q=${offer.sponsor}`}>See all of them on the board</a>}
-    </Card>
+    </Fold>
   )
 }
 
+/** What can be taken from here: the bounty as text or picture, and its terms. */
 export function PassOn({ bounty }: { bounty: Bounty }) {
+  const { id, offer } = bounty
   return (
-    <Card title="Tell others">
-      <p className="small muted">For a README, an issue or a message. Both show the bounty as it is now, and don’t change by themselves.</p>
+    <Fold title="Share or reuse">
+      <p className="small muted">Text and badge show the bounty as it is now, and don’t change by themselves.</p>
       <div className="row">
-        <CopyButton text={() => bountyMarkdown(bounty, fullUrl(to.bounty(bounty.id)))}>Copy a summary in Markdown</CopyButton>
-        <Button quiet onClick={() => saveFile(`peira-bounty-${bounty.id}.svg`, badge(bounty), 'image/svg+xml')}>
+        <CopyButton text={() => bountyMarkdown(bounty, fullUrl(to.bounty(id)))}>Copy a summary in Markdown</CopyButton>
+        <Button quiet onClick={() => saveFile(`peira-bounty-${id}.svg`, badge(bounty), 'image/svg+xml')}>
           Save a badge
         </Button>
-      </div>
-    </Card>
-  )
-}
-
-export function TermsCard({ bounty: { id, offer } }: { bounty: Bounty }) {
-  return (
-    <Card title="Use these terms">
-      <p className="small muted">For a sponsor who repaired a contract, or wants a second try with another reward.</p>
-      <div className="row">
         <ButtonLink quiet href={to.openLike(id)}>
           Open a bounty like this
         </ButtonLink>
@@ -222,15 +214,16 @@ export function TermsCard({ bounty: { id, offer } }: { bounty: Bounty }) {
           Save the terms to a file
         </Button>
       </div>
-    </Card>
+    </Fold>
   )
 }
 
 export function Notes({ id }: { id: number }) {
   const [all, setAll] = useKept(notes)
   const [far, setFar] = useKept(states)
+  const [begun] = useState(Boolean(all[id] || far[id]))
   return (
-    <Card title="Your notes">
+    <Fold title="Your notes" open={begun}>
       <Field label="How far you are" hint="The board shows it to you.">
         {(p) => (
           <select
@@ -264,7 +257,7 @@ export function Notes({ id }: { id: number }) {
           />
         )}
       </Field>
-    </Card>
+    </Fold>
   )
 }
 

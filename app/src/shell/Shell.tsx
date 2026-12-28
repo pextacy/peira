@@ -137,43 +137,36 @@ export function SettingsBar({ onKeys }: { onKeys: () => void }) {
     save((before) => ({ ...before, ...part })) // another tab may have changed the others
     applySettings() // before the page is drawn again, because it changes how dates and addresses are written
   }
-  const more = [
+  const choices = [
+    ['large', 'Larger text'],
     ['contrast', 'Stronger contrast'],
     ['still', 'No motion'],
     ['utc', 'Times in UTC'],
     ['whole', 'Whole addresses'],
   ] as const
   return (
-    <div className="settings">
-    <div className="row">
-      <label className="check">
-        Look
-        <select value={now.look} onChange={(e) => set({ look: e.target.value as Settings['look'] })}>
-          <option value="dark">Dark</option>
-          <option value="light">Light</option>
-          <option value="device">Same as this device</option>
-        </select>
-      </label>
-      <label className="check">
-        <input type="checkbox" checked={now.large} onChange={(e) => set({ large: e.target.checked })} />
-        Larger text
-      </label>
-      <Button quiet onClick={onKeys}>
-        Keyboard shortcuts
-      </Button>
-    </div>
-    <details>
-      <summary>More settings</summary>
+    <details className="settings">
+      <summary>Settings</summary>
       <div className="row">
-        {more.map(([name, label]) => (
+        <label className="check">
+          Look
+          <select value={now.look} onChange={(e) => set({ look: e.target.value as Settings['look'] })}>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="device">Same as this device</option>
+          </select>
+        </label>
+        {choices.map(([name, label]) => (
           <label key={name} className="check">
             <input type="checkbox" checked={Boolean(now[name])} onChange={(e) => set({ [name]: e.target.checked })} />
             {label}
           </label>
         ))}
+        <Button quiet onClick={onKeys}>
+          Keyboard shortcuts
+        </Button>
       </div>
     </details>
-    </div>
   )
 }
 

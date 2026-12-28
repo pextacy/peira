@@ -59,7 +59,7 @@ export function Payer({
     <fieldset className="stack">
       <legend>Who pays the reward?</legend>
       <Choice group="payer" checked={kind === 'throwaway'} onChoose={() => choose('throwaway')} title="A throwaway account">
-        Made in this browser, with 10,000 test XLM. Good for trying it out.
+        Made in this browser, with 10,000 XLM. Good for trying it out.
       </Choice>
       <Choice group="payer" checked={kind === 'wallet'} onChoose={() => choose('wallet')} title="My wallet">
         Set it to testnet first. The simplest way to take a reward back later, and the only way to pay in USDC.
@@ -76,7 +76,7 @@ export function Payer({
           <AddressLink address={account.address} />{' '}
           <span className="muted">
             {busy === 'fund' && !balance
-              ? 'is getting test money'
+              ? 'is being funded'
               : balance != null
                 ? `holds ${units(balance)} ${token}`
                 : balance === null && `can’t hold ${token} yet`}
@@ -85,7 +85,7 @@ export function Payer({
       )}
       {account?.kind === 'wallet' && balance === null && token === 'XLM' && (
         <Button quiet busy={busy === 'fund'} onClick={() => getMoney(account.address)}>
-          Get 10,000 test XLM
+          Get 10,000 XLM
         </Button>
       )}
       <Failed title="The balance couldn’t be read" failure={unread}>

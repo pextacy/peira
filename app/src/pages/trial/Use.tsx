@@ -2,7 +2,7 @@
 import { useCallback, useState } from 'react'
 import { type Bounty, getBounty, getTransaction, packSteps, PeiraError, type Step } from '../../chain'
 import { to } from '../../router'
-import { Button, Card, CopyButton, Field, saveFile } from '../../ui'
+import { Button, CopyButton, Field, Fold, saveFile } from '../../ui'
 import { allBounties } from '../shared/everything'
 import { Failed, useAction } from '../shared/failure'
 import { useLoad } from '../shared/load'
@@ -20,7 +20,7 @@ export function Elsewhere({ bounty: { id, offer }, steps }: { bounty: Bounty; st
   const wrong = n === id ? 'This one is broken already.' : n ? undefined : 'Write the number of a bounty, for example 12.'
   const link = (to_: number) => `${to.bounty(to_)}?attack=${packSteps(steps)}`
   return (
-    <Card title="Use this attack">
+    <Fold title="Use this attack">
       <p className="muted">Loads its steps into the workbench of an open bounty. You rehearse them there first; nothing is sent.</p>
       {same.length > 0 && (
         <p>
@@ -54,7 +54,7 @@ export function Elsewhere({ bounty: { id, offer }, steps }: { bounty: Bounty; st
         </Button>
       </form>
       <Failed title="The steps can’t be loaded there" failure={failed?.at === String(n) ? failed : null} />
-    </Card>
+    </Fold>
   )
 }
 
@@ -63,7 +63,7 @@ export function RustTest({ bounty, steps, strike }: { bounty: Bounty; steps: Ste
   const code = rustTest(bounty, steps, ran)
   if (!code) return null
   return (
-    <Card title="Keep the bug out">
+    <Fold title="Keep the bug out">
       <p>
         This attack as a Rust test for the contract’s own repository. It fails while the attack works, and passes once the
         contract is repaired.
@@ -80,6 +80,6 @@ export function RustTest({ bounty, steps, strike }: { bounty: Bounty; steps: Ste
           {code}
         </pre>
       </details>
-    </Card>
+    </Fold>
   )
 }

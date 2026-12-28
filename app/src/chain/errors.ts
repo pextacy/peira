@@ -71,7 +71,7 @@ export function simulationError(detail: string): PeiraError {
   if (/Error\(Auth/.test(first)) return new PeiraError("The call needs an approval that this account can't give.", { detail });
   if (/Error\((Context|WasmVm|Storage)/.test(first)) {
     return new PeiraError(
-      "The network stopped the call. Usually the contract code isn't on testnet, or creating a copy of it failed.",
+      "The network stopped the call. Usually the contract code isn't on the network, or creating a copy of it failed.",
       { detail },
     );
   }
@@ -90,7 +90,7 @@ function reason(error: unknown): string {
   }
   if (/reject|denied|declined|closed the modal|cancel/i.test(message)) return "The wallet didn't sign. Nothing was sent.";
   if (name === "TimeoutError" || /fetch|network ?error|load failed|timed? ?out|429|50\d/i.test(message)) {
-    return "The testnet server didn't answer. Check your connection and try again.";
+    return "The server didn't answer. Check your connection and try again.";
   }
   return message;
 }

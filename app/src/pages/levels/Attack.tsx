@@ -26,7 +26,7 @@ export function Attack({ level, name, example }: { level: number; name: Playable
       {(works || run.state !== 'idle') && (
         <Card title="Now do it for real">
           <p>
-            You play both sides, with test money. Your sponsor opens a bounty for this contract. Your hunter seals the
+            You play both sides. Your sponsor opens a bounty for this contract. Your hunter seals the
             attack, so it stays hidden, and then strikes, which reveals it.
           </p>
           {run.state !== 'idle' && (
@@ -36,7 +36,7 @@ export function Attack({ level, name, example }: { level: number; name: Playable
           )}
           {(works || running) && (
             <Button big busy={running} onClick={() => start(name, bench.steps)}>
-              {running ? 'Running on testnet' : run.state === 'failed' ? 'Try again' : 'Strike for 50 test XLM'}
+              {running ? 'Running the attack' : run.state === 'failed' ? 'Try again' : 'Strike for 50 XLM'}
             </Button>
           )}
           <p className="small muted">
@@ -57,7 +57,7 @@ function Paid({ level, name, example, run }: { level: number; name: Playable; ex
     <Arrived scroll="start">
       <Card>
         <h2>
-          You broke it. <Reward amount={reward} token="test XLM" paid /> arrived.
+          You broke it. <Reward amount={reward} token="XLM" paid /> arrived.
         </h2>
         <p>
           The network ran your attack, checked the rule and paid your hunter, all in{' '}
@@ -68,7 +68,7 @@ function Paid({ level, name, example, run }: { level: number; name: Playable; ex
         <p>
           <Prose text={example.explanation} />
         </p>
-        <h3>What happened on testnet</h3>
+        <h3>What happened on the network</h3>
         <Stages run={run} />
         <div className="row">
           {level < 3 ? (

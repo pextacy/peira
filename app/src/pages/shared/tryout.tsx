@@ -78,8 +78,8 @@ function resumeAfter({ phase, resume }: Run, { code, tx }: Failure): Resume | un
 }
 
 const stages: { phase: Phase; label: string; note: string }[] = [
-  { phase: 'funding', label: 'Get test money', note: 'For your two throwaway accounts, a sponsor and a hunter.' },
-  { phase: 'open', label: 'The sponsor opens a bounty', note: 'This locks 50 test XLM. Nobody can change its terms now.' },
+  { phase: 'funding', label: 'Fund the accounts', note: 'For your two throwaway accounts, a sponsor and a hunter.' },
+  { phase: 'open', label: 'The sponsor opens a bounty', note: 'This locks 50 XLM. Nobody can change its terms now.' },
   { phase: 'seal', label: 'The hunter seals the attack', note: 'Only a fingerprint of the attack is recorded on Stellar, so the attack stays hidden until the strike.' },
   { phase: 'strike', label: 'Stellar runs the attack, checks the rule and pays', note: 'All in one transaction.' },
 ]

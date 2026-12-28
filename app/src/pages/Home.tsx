@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getExample, prepareTryOut, THROWAWAY_WARNING, TRY_REWARD } from '../chain'
 import { to } from '../router'
 import {
-  AddressLink, Button, ButtonLink, Card, Facts, Page, Prose, Reward, ruleText, StepList, TrialRecord, TxLink, units,
+  AddressLink, Button, ButtonLink, Card, Emblem, Facts, Page, Prose, Reward, ruleText, StepList, TrialRecord, TxLink, units,
 } from '../ui'
 import { Source, sources } from './levels/source'
+import { How, Now, Ways } from './home/Below'
 import { Repaired } from './home/Repaired'
 import { useKept } from './shared/kept'
 import { type Run, runs, Stages, start } from './shared/tryout'
@@ -20,11 +21,23 @@ const meaning = [
   'And takes out 2,000. Half of it was the victim’s.',
 ]
 
+/** Who holds how many coins, before the attack and after each step. */
+const holdings = [
+  ['Hunter', '1,000', '0', '0', '2,000'],
+  ['Vault', '1,000', '2,000', '2,000', '0'],
+]
+
 export default function Home() {
   const [run] = useKept(runs.vault)
   const progress = useRef<HTMLDivElement>(null)
   const result = useRef<HTMLDivElement>(null)
   const watching = useRef(false)
+  // The stone arrives whole and breaks open once.
+  const [arrived, setArrived] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setArrived(true), 500)
+    return () => clearTimeout(timer)
+  }, [])
 
   // Funding takes several seconds, so it starts now. If it fails here, the press tries again and reports it.
   useEffect(() => void prepareTryOut().catch(() => {}), [])
@@ -42,30 +55,32 @@ export default function Home() {
   return (
     <Page
       title="Break it. Get paid."
-      lead="Peira is for Stellar contracts before launch. A sponsor posts a contract, a reward and a rule that must never break. Anyone can attack a fresh copy. If the rule breaks, the reward is paid in that same transaction."
-    >
-      <p>
-        <strong>Never post a contract that holds real money.</strong> Every attack is public.
-      </p>
-
+      lead="For Stellar contracts before launch. Post a contract, a reward and a rule that must never break. Whoever breaks it in a fresh copy is paid in the same transaction."
+      art={<Emblem to={run.state === 'running' || run.state === 'failed' ? 0.1 * Object.keys(run.txs).length : arrived ? 1 : 0} />}
+      begin={
+        <>
       {run.state !== 'paid' && (
         <div className="row">
           <Button big busy={run.state === 'running'} onClick={breakVault}>
             {run.state === 'running' ? 'Breaking the vault' : run.state === 'failed' ? 'Try again' : 'Break a vault now'}
           </Button>
-          <span className="muted">No wallet needed. It usually takes about half a minute, and longer when many people try at once.</span>
+          <span className="muted">No wallet needed. Takes about half a minute.</span>
         </div>
       )}
+      <p className="home-warning muted small">
+        <strong>Never post a contract that holds real money.</strong> Every attack is public. Here you play both sides. {THROWAWAY_WARNING}
+      </p>
+        </>
+      }
+    >
 
       {run.state !== 'idle' && (
         <div ref={progress} tabIndex={-1} className="target">
-          <Card title={run.state === 'paid' ? 'What just happened' : 'On the Stellar test network'}>
+          <Card title={run.state === 'paid' ? 'What just happened' : 'On the network'}>
             <Stages run={run} />
           </Card>
         </div>
       )}
-
-      <p className="home-warning muted small">You play both sides, with test money only. {THROWAWAY_WARNING}</p>
 
       {run.state === 'paid' ? (
         <div ref={result} tabIndex={-1} className="target">
@@ -74,6 +89,9 @@ export default function Home() {
       ) : (
         <Preview />
       )}
+      <How />
+      <Now />
+      <Ways />
     </Page>
   )
 }
@@ -90,14 +108,39 @@ function Preview() {
     <div className="split">
       <Card title="The attack">
         <StepList steps={vault.attack} notes={meaning} />
+        <div className="table-box" tabIndex={0} role="region" aria-label="Coins after each step">
+          <table className="home-coins">
+            <thead>
+              <tr>
+                <th scope="col">Coins</th>
+                <th scope="col">Before</th>
+                {vault.attack.map(({ func }) => (
+                  <th key={func} scope="col">
+                    {func}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {holdings.map(([who, ...amounts]) => (
+                <tr key={who}>
+                  <th scope="row">{who}</th>
+                  {amounts.map((amount, i) => (
+                    <td key={i}>{amount}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
       <Card title={vault.title}>
         <p>{vault.description} It has a bug, planted for this example.</p>
         <Facts
           items={[
             ['Rule', ruleText(vault.rule)],
-            ['At the start', 'A victim has 1,000 coins in the vault. The hunter holds 1,000 of their own.'],
-            ['Reward', <Reward amount={TRY_REWARD} token="test XLM" />],
+            ['At the start', 'The vault holds 1,000 coins of a victim. The hunter has 1,000 of their own.'],
+            ['Reward', <Reward amount={TRY_REWARD} token="XLM" />],
           ]}
         />
         <details>
@@ -126,7 +169,7 @@ function Result({ run, play }: { run: Run; play: boolean }) {
         <TrialRecord steps={trial.steps} moments={trial.moments} play={play} />
         <div className="stack">
           <Card title="Paid">
-            <Reward amount={reward} token="test XLM" big paid />
+            <Reward amount={reward} token="XLM" big paid />
             <Facts
               items={[
                 ['To', <AddressLink address={trial.hunter} />],

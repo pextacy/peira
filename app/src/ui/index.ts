@@ -1,6 +1,7 @@
 export * from './actions'
 export * from './Chart'
 export * from './dialog'
+export * from './emblem'
 export * from './format'
 export * from './names'
 export * from './parts'

@@ -148,8 +148,7 @@ export default function Board() {
           Open bounties
         </h2>
         <p className="board-note">
-          An open bounty means only that nobody has broken this rule here yet. It doesn’t mean the contract is safe. An
-          attempt is an attack recorded on chain, whether or not it worked. One person can make several.
+          Open means only that nobody has broken the rule here yet. It doesn’t mean the contract is safe.
         </p>
         {open.length > 0 && (
           <div className="row">
@@ -213,7 +212,7 @@ export default function Board() {
           </div>
         )}
         {readingOlder && <Spinner label="Reading the older bounties too" />}
-        {busy && !loaded && <Spinner label="Reading the bounties from testnet" />}
+        {busy && !loaded && <Spinner label="Reading the bounties from the network" />}
         <Failed title="The bounties couldn’t be read" failure={failed} />
         {(failed || (loaded && loaded.oldest > 1 && !readingOlder)) && (
           <Button quiet busy={busy} onClick={loadOlder}>

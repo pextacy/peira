@@ -1,5 +1,6 @@
 // The pages of a bounty and of a trial when a public server is slow or silent. Nothing here sends a transaction.
 import { expect, test, type Page } from '@playwright/test'
+import { unfold } from './unfold.ts'
 import deployment from '../../../deployments/testnet.json' with { type: 'json' }
 import scenes from '../../../examples/scenes.json' with { type: 'json' }
 import { openVault } from './openVault.ts'
@@ -46,6 +47,7 @@ test('35: a report waits for the transactions', async ({ page }) => {
 test('36: the bounty is asked for when the button is pressed', async ({ page }) => {
   const open = await openVault()
   await page.goto(`./#/trial/${bounty}`)
+  await unfold(page, 'Use this attack')
   const field = page.getByLabel('Number of an open bounty')
   await field.fill('999999999')
   await button(page, 'Load it there').click()
@@ -57,6 +59,9 @@ test('36: the bounty is asked for when the button is pressed', async ({ page }) 
   await button(page, 'Load it there').click()
   await expect(page).toHaveURL(new RegExp(`#/bounty/${open}\\?attack=`))
 })
+
+// The page goes on asking, so a question can be on its way when a test is over.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }))
 
 /** Until `closed.on`, the server answers as usual. Then every open bounty that it is asked for is withdrawn. */
 async function withdrawals(page: Page) {
@@ -76,6 +81,7 @@ async function withdrawals(page: Page) {
 test('r2-31: a bounty that closes leaves the focus with whoever is writing', async ({ page }) => {
   const closed = await withdrawals(page)
   await page.goto(`./#/bounty/${await openVault()}`)
+  await unfold(page, 'Your notes')
   const notes = page.getByLabel('Notes about this bounty')
   await notes.fill('I will ')
   closed.on = true
@@ -90,7 +96,7 @@ test('r2-31: a bounty that closes leaves the focus with whoever is writing', asy
 test('r2-31: otherwise the news takes the focus', async ({ page }) => {
   const closed = await withdrawals(page)
   await page.goto(`./#/bounty/${await openVault()}`)
-  await expect(page.getByLabel('Notes about this bounty')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Your notes' })).toBeVisible()
   closed.on = true
   await expect(page.locator('.target:focus').getByRole('heading', { name: 'The sponsor took the reward back' })).toBeVisible()
   await expect(page.getByText('This bounty is closed now.')).toHaveCount(0)

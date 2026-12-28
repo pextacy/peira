@@ -2,6 +2,7 @@
 // only the last test sends transactions.
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
+import { unfold } from './unfold.ts'
 import deployment from '../../../deployments/testnet.json' with { type: 'json' }
 import scenes from '../../../examples/scenes.json' with { type: 'json' }
 import { getWasm } from '../../src/chain/client.ts'
@@ -49,9 +50,9 @@ test.describe('without test money', () => {
   test('86 to 89: contrast, no motion, UTC and whole addresses', async ({ page }) => {
     await page.goto(`./#/trial/${deployment.examples.vault.bounty}`)
     await expect(page.getByText(/^24 December.*in ledger/)).toBeVisible()
-    const color = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
+    const color = () => page.evaluate(() => getComputedStyle(document.documentElement).color)
     const before = await color()
-    await page.getByText('More settings').click()
+    await page.getByText('Settings', { exact: true }).click()
     await page.getByLabel('Stronger contrast').check()
     expect(await color()).not.toBe(before)
     await page.getByLabel('No motion').check()
@@ -72,6 +73,7 @@ test.describe('without test money', () => {
     await button(page, 'Keep the name').click()
     await expect(card(page, 'The bounty').getByRole('link', { name: 'The Peira team' }).first()).toBeVisible()
     await page.goto('./#/yours')
+    await unfold(page, 'Names for addresses')
     await expect(card(page, 'Names for addresses').getByRole('link', { name: 'The Peira team' })).toBeVisible()
     await button(page, 'Forget the name The Peira team').click()
     await page.getByLabel('Address to name').fill(deployment.arena)
@@ -205,6 +207,7 @@ test.describe('without test money', () => {
   test('108, 111 to 116, 127: own bounties, a pick, a comparison, a table and marks', async ({ page }) => {
     const id = await openVault()
     await page.goto(`./#/bounty/${id}`)
+    await unfold(page, 'Your notes')
     await page.getByLabel('How far you are').selectOption('stuck')
     await page.getByLabel('Notes about this bounty').fill('Try give.')
     await page.goto('./#/board')
@@ -243,6 +246,7 @@ test.describe('without test money', () => {
     await expect(facts).toContainText(/Opened on\d+ \w+ at/)
     await expect(facts).toContainText(/Open for\d+ (day|hour|minute)/)
     await expect(facts).toContainText(/Kept forAbout \d+ days/)
+    await unfold(page, 'Also by this sponsor', 'The same contract elsewhere', 'Share or reuse')
     await expect(card(page, 'Also by this sponsor')).toContainText(/\d+ other bount(y|ies): \d+ open, \d+ broken, \d+ withdrawn\./)
     const elsewhere = card(page, 'The same contract elsewhere')
     await expect(elsewhere.getByText(/^(What differs from here|The same terms as here)$/).first()).toBeVisible()
@@ -345,6 +349,7 @@ test.describe('without test money', () => {
     // Stands in for the extension Rabet, which offers itself to pages like this.
     await page.addInitScript((publicKey) => Object.assign(window, { rabet: { connect: async () => ({ publicKey }) } }), WALLET)
     await page.goto('./#/yours')
+    await unfold(page, 'Send XLM')
     const wallet = card(page, 'Your wallet')
     await wallet.getByRole('button', { name: 'Connect a wallet' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Rabet' }).click()
@@ -436,6 +441,7 @@ test.describe('without test money', () => {
     await page.goto(link)
     await expect(page.getByText('2 of 3', { exact: true })).toBeVisible()
     // 150: the Rust test.
+    await unfold(page, 'Keep the bug out', 'Use this attack')
     const file = await saved(page, () => button(page, 'Save the test').click())
     expect(file.name).toBe(`peira_${bounty}.rs`)
     expect(file.text).toContain('assert!(broken() != Some(true), "the attack still works");')
@@ -474,7 +480,6 @@ test.describe('without test money', () => {
     await button(page, 'Start over').click()
     await button(page, 'Empty it').click()
     await expect(page.getByRole('heading', { name: '2. The opening scene' })).toHaveCount(0)
-    await page.getByText('No file at hand? Start another way').click()
     await page.getByLabel('Load an unfinished bounty').setInputFiles(json({ peira: 'form', contract: { name: 'x', code: '!' } }))
     await expect(page.getByText('This file is damaged.')).toBeVisible()
     await page.getByLabel('Load an unfinished bounty').setInputFiles(json(file.text))
@@ -501,6 +506,7 @@ test.describe('without test money', () => {
 
   test('163, 167: a locked backup, and discarding a sealed attack', async ({ page }) => {
     await page.goto('./#/yours')
+    await unfold(page, 'Keep them, or start afresh')
     await page.getByLabel('Password for the backup').fill('four plain words')
     const locked = await saved(page, () => button(page, 'Save a backup').click())
     expect(JSON.parse(locked.text)).toMatchObject({ peira: 'locked' })
@@ -533,6 +539,7 @@ test.describe('without test money', () => {
   test('168 to 170: what the device keeps, as a file and away', async ({ page }) => {
     await keep(page, { notes: { 1: 'Mine' }, watched: [1], names: { [deployment.arena]: 'Arena' } })
     await page.goto('./#/yours')
+    await unfold(page, 'Kept on this device')
     const kept = card(page, 'Kept on this device')
     await expect(kept).toContainText('Names for addresses, Notes about bounties, Watched bounties.')
     const file = await saved(page, () => button(page, 'Save it to a file').click())
@@ -540,6 +547,7 @@ test.describe('without test money', () => {
     await button(page, 'Delete it').click()
     await button(page, 'Delete all of it').click()
     await expect(kept).toContainText('Nothing yet.')
+    await unfold(page, 'Kept on this device')
     const value = JSON.parse(file.text)
     await page.getByLabel('Load it from a file').setInputFiles(json({ ...value, items: { ...value.items, watched: ['x'] } }))
     await expect(page.getByText('This part of the file is damaged: Watched bounties')).toBeVisible()
@@ -547,6 +555,8 @@ test.describe('without test money', () => {
     await button(page, 'Use the file').click()
     await expect(kept).toContainText('Notes about bounties')
     await page.goto('./#/bounty/1')
+    // Notes that are there are shown at once.
+    await expect(page.getByLabel('Notes about this bounty')).toBeVisible()
     await expect(page.getByLabel('Notes about this bounty')).toHaveValue('Mine')
   })
 
@@ -577,7 +587,6 @@ test('155, 159, 165, 166: with test money', async ({ page }) => {
   test.setTimeout(300_000)
   // 155, 159: before the reward is locked. Nothing is opened here.
   await page.goto('./#/open')
-  await page.getByText('No file at hand? Start another way').click()
   await button(page, 'Fill it in').click()
   await page.getByLabel('A throwaway account').check()
   await expect(page.getByText('holds 10,000 XLM')).toBeVisible({ timeout: 90_000 })
@@ -589,8 +598,9 @@ test('155, 159, 165, 166: with test money', async ({ page }) => {
   // 165: from the sponsor to the hunter, whom nobody has used yet. 166: it is listed.
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Yours' }).click()
   const accounts = card(page, 'Throwaway accounts')
-  await expect(accounts.getByText('Not on testnet yet')).toHaveCount(1)
+  await expect(accounts.getByText('Not on the network yet')).toHaveCount(1)
   const hunter = (await accounts.getByRole('link').nth(1).getAttribute('href'))!.split('/account/')[1]!
+  await unfold(page, 'Send XLM')
   await page.getByLabel('From', { exact: true }).selectOption('sponsor')
   await page.getByLabel('To this account').fill('GABC')
   await expect(page.getByText('The address of an account starts with G and has 56 characters.')).toBeVisible()

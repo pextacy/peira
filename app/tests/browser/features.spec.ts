@@ -2,6 +2,7 @@
 // only the last test sends transactions.
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
+import { unfold } from './unfold.ts'
 import deployment from '../../../deployments/testnet.json' with { type: 'json' }
 import { fingerprint } from '../../src/chain/encode.ts'
 import scenes from '../../../examples/scenes.json' with { type: 'json' }
@@ -32,11 +33,13 @@ test.describe('without test money', () => {
   test('1, 2: look and text size, also after a reload', async ({ page }) => {
     await page.goto('./#/help')
     const root = page.locator('html')
-    await expect(root).toHaveAttribute('data-look', 'dark')
-    await page.getByLabel('Look').selectOption('light')
+    await expect(root).toHaveAttribute('data-look', 'light')
+    await page.getByText('Settings', { exact: true }).click()
+    await page.getByLabel('Look').selectOption('dark')
     await page.getByLabel('Larger text').check()
     await page.reload()
-    await expect(root).toHaveAttribute('data-look', 'light')
+    await page.getByText('Settings', { exact: true }).click()
+    await expect(root).toHaveAttribute('data-look', 'dark')
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe('20.8px')
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.getByLabel('Look').selectOption('device')
@@ -67,6 +70,7 @@ test.describe('without test money', () => {
     await expect(page.getByLabel('Search')).toHaveValue(deployment.wasm.level2)
 
     // Switched off, they do nothing.
+    await page.getByText('Settings', { exact: true }).click()
     await button(page, 'Keyboard shortcuts').click()
     await page.getByLabel('Use the single-key shortcuts').uncheck()
     await button(page, 'Close').click()
@@ -114,7 +118,7 @@ test.describe('without test money', () => {
 
     await page.getByText('More choices').click()
     await page.getByLabel('Rule').selectOption('Solvent')
-    await expect(page.locator('.board-open').getByText(/^Rule: The attacker must not/)).toHaveCount(0)
+    await expect(page.locator('.board-open').getByText(/^No profit/)).toHaveCount(0)
     await expect(page).toHaveURL(/#\/board\?rule=Solvent$/)
     await page.getByLabel('Token').selectOption('USDC')
     await expect(page).toHaveURL(/rule=Solvent&token=USDC$/)
@@ -192,6 +196,7 @@ test.describe('without test money', () => {
     await compare.setInputFiles({ name: 'other.wasm', mimeType: 'application/wasm', buffer: Buffer.from('x') })
     await expect(page.getByText('other.wasm is different code')).toBeVisible()
 
+    await unfold(page, 'The same contract elsewhere', 'Share or reuse', 'Your notes')
     const same = page.locator('section').filter({ has: page.getByRole('heading', { name: 'The same contract elsewhere' }) })
     // Only five are shown, and anybody can open more.
     await expect(same.getByRole('link', { name: /^Bounty \d+$/ }).first()).toBeVisible()
@@ -202,6 +207,7 @@ test.describe('without test money', () => {
     await expect(page.getByLabel('Notes about this bounty')).toHaveValue('Look at allow.')
 
     // 33: the same terms in the form.
+    await unfold(page, 'Share or reuse')
     await page.getByRole('link', { name: 'Open a bounty like this' }).click()
     await expect(page.getByRole('status').filter({ hasText: 'level1.wasm' })).toBeVisible()
     await expect(page.getByLabel('Reward', { exact: true })).toHaveValue('50')
@@ -209,7 +215,6 @@ test.describe('without test money', () => {
     await expect(page).toHaveURL(/#\/open$/)
 
     // 34: and from the file.
-    await page.getByText('No file at hand? Start another way').click()
     const changed = { ...JSON.parse(terms.content.toString()), reward: '2.5' }
     await page.getByLabel('Load saved terms').setInputFiles(json(changed))
     await expect(page.getByLabel('Reward', { exact: true })).toHaveValue('2.5')
@@ -313,7 +318,7 @@ test.describe('without test money', () => {
     // Ctrl with Enter rehearses all of it. 55: what it costs.
     await page.keyboard.press('Control+Enter')
     await expect(page.getByText('It works: the rule broke')).toBeVisible()
-    await expect(page.getByText(/asks about 0\.\d+ test XLM\..* It uses \d+% of the computing/)).toBeVisible()
+    await expect(page.getByText(/asks about 0\.\d+ XLM\..* It uses \d+% of the computing/)).toBeVisible()
     // 53: against the one before.
     await page.getByText('Compare with the rehearsal before').click()
     await expect(page.getByRole('region', { name: 'This rehearsal and the one before' }).getByRole('row', { name: /^Hunter/ })).toHaveText('Hunter02,000+2,000')
@@ -369,7 +374,6 @@ test.describe('without test money', () => {
 
   test('67 to 73: ways to start a bounty', async ({ page }) => {
     await page.goto('./#/open')
-    await page.getByText('No file at hand? Start another way').click()
     await page.getByLabel('One of Peira’s practice contracts').selectOption('level3')
     await button(page, 'Fill it in').click()
     await expect(page.getByLabel('Your own check')).toBeChecked()
@@ -387,8 +391,8 @@ test.describe('without test money', () => {
     await expect(page.getByRole('status').filter({ hasText: 'checker.wasm' })).toBeVisible()
 
     // 68: code by its hash, or by the address of a contract. 70: what fits.
-    await page.getByText('No file at hand? Start another way').click()
-    const place = page.getByLabel('Code that is on testnet already')
+    await page.getByText('No file at hand? Start another way').click() // closed, because the form is filled in
+    const place = page.getByLabel('Code that is on the network already')
     await place.fill(deployment.arena)
     await button(page, 'Use this code').click()
     await expect(page.getByText('Doesn’t fit. It needs a value that Peira can’t fill in.')).toBeVisible()
@@ -440,12 +444,15 @@ test.describe('without test money', () => {
     await page.goto('./#/yours')
     const accounts = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Throwaway accounts' }) })
     const address = () => accounts.getByRole('link').first().getAttribute('href')
-    await expect(accounts.getByText('Not on testnet yet').first()).toBeVisible()
+    await expect(accounts.getByText('Not on the network yet').first()).toBeVisible()
     const first = await address()
+    await unfold(page, 'Keep them, or start afresh')
     const backup = await saved(page, () => button(page, 'Save a backup').click())
     await button(page, 'New accounts').click()
     await button(page, 'Make new ones').click()
     await expect.poll(address).not.toBe(first)
+    // The page has begun again.
+    await unfold(page, 'Keep them, or start afresh')
     // With an attack that was sealed on level 1's first bounty, which has been broken since.
     const file = JSON.parse(backup.content.toString())
     const hunter = first!.split('/account/')[1]!
@@ -458,6 +465,7 @@ test.describe('without test money', () => {
     await expect.poll(address).toBe(first)
     const waiting = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Sealed, but not paid yet' }) })
     await expect(waiting).toContainText('Bounty 2 allow, withdraw_forToo late, it is broken')
+    await unfold(page, 'Keep them, or start afresh')
     await page.getByLabel('Restore a backup').setInputFiles(json({ peira: 'backup' }))
     await expect(page.getByText('This backup belongs to another arena, so its bounties aren’t here.')).toBeVisible()
   })
@@ -467,7 +475,7 @@ test.describe('without test money', () => {
     for (const [address, loaded] of [
       ['help', 'Trustline'],
       ['network', 'All 9 contracts match'],
-      ['yours', 'None with these accounts.'],
+      ['yours', 'Bounties you opened'],
       ['board?sort=reward', 'Read it now'],
       [`levels/1?attack=${pack(level1.attack)}`, 'Load these steps'],
     ]) {
@@ -485,14 +493,13 @@ test.describe('without test money', () => {
 test('30, 31, 74 to 76, 81 to 83: a bounty from the opening to the payout', async ({ page }) => {
   test.setTimeout(300_000)
   await page.goto('./#/open')
-  await page.getByText('No file at hand? Start another way').click()
   await button(page, 'Fill it in').click()
   await page.getByLabel('Reward', { exact: true }).fill('3')
   await page.getByLabel('A throwaway account').check()
   await expect(page.getByText('holds 10,000 XLM')).toBeVisible({ timeout: 90_000 })
   await button(page, 'Try the opening').click()
   // 74: the fee before anything is signed.
-  await expect(page.getByText(/^The network fee is about 0\.\d+ test XLM/)).toBeVisible({ timeout: 90_000 })
+  await expect(page.getByText(/^The network fee is about 0\.\d+ XLM/)).toBeVisible({ timeout: 90_000 })
   const terms = await saved(page, () => button(page, 'Save the terms to a file').click())
   expect(JSON.parse(terms.content.toString())).toMatchObject({ target: deployment.wasm.vault, reward: '3' })
   await button(page, 'Open and lock 3 XLM').click()

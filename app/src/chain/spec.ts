@@ -36,7 +36,7 @@ export function getSpec(wasmHash: string): Promise<ContractSpec> {
 
 async function load(wasmHash: string): Promise<ContractSpec> {
   const wasm = await getWasm(wasmHash);
-  if (!wasm) throw new PeiraError("The code of this contract isn't on testnet (any more).");
+  if (!wasm) throw new PeiraError("The code of this contract isn't on the network (any more).");
   return readSpec(wasm);
 }
 

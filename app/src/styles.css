@@ -1,4 +1,4 @@
-/* A touchstone: dark slate, pale writing. Gold is kept for the break and the paid reward. */
+/* White paper, navy ink, one blue for what can be pressed. Gold is kept for the break and the paid reward. */
 @font-face {
   font-family: Commissioner;
   font-weight: 100 900;
@@ -24,80 +24,92 @@
 }
 
 :root {
-  color-scheme: dark;
-  --stone: #262d31;
-  --slab: #333c41;
-  --cut: #1c2225; /* carved into the stone: inputs, code */
-  --edge: #536067;
-  --edge-strong: #87959b; /* outlines of controls */
-  --chalk: #eef0ec;
-  --dust: #b4bec0; /* quieter text */
-  --gold: #f6c443;
-  --rust: #ffa78f; /* errors */
-  --chalk-hover: #fff;
-  --veil: rgb(255 255 255 / 0.07); /* over a quiet button */
+  color-scheme: light;
+  --stone: #fff; /* the page */
+  --slab: #fff; /* cards */
+  --wash: #f3f5fb; /* a quiet area: trial records, code, messages */
+  --cut: #fff; /* inputs */
+  --edge: #dde2ee;
+  --edge-strong: #76809c; /* outlines of controls */
+  --chalk: #101b45;
+  --dust: #535e7d; /* quieter text */
+  --accent: #2447d8; /* what can be pressed */
+  --accent-hover: #1a36ad;
+  --on-accent: #fff;
+  --gold: #855700; /* dark enough to be read */
+  --shine: #f2b72c; /* the same where it is no text */
+  --rust: #b3261e; /* errors */
+  --veil: rgb(36 71 216 / 0.07);
+  --night: #101b45; /* behind the titles, in every look */
+  --face-left: #2447d8; /* the sides of the stone */
+  --face-right: #101b45;
+  --face-below: #6d86ec;
+  --lift: 0 1px 2px rgb(16 27 69 / 0.05), 0 8px 24px -12px rgb(16 27 69 / 0.16);
 
   --sans: Commissioner, system-ui, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  --round: 4px;
-  --shift: 10px; /* how far the stone slips where it breaks */
+  --round: 10px;
+  --shift: 10px; /* how far a record slips where it breaks */
 
   font: 400 1.0625rem/1.55 var(--sans);
   color: var(--chalk);
   background: var(--stone);
 }
-
-/* The same stone in daylight. Gold is darker here, so that it can be read. */
-:root[data-look='light'] {
-  color-scheme: light;
-  --stone: #e9ebe6;
-  --slab: #f8f9f6;
-  --cut: #dde1dd;
-  --edge: #b3bcbc;
-  --edge-strong: #66747a;
-  --chalk: #1f2629;
-  --dust: #4a575c;
-  --gold: #855700;
-  --rust: #a32f16;
-  --chalk-hover: #000;
-  --veil: rgb(0 0 0 / 0.06);
+:root[data-look='dark'] {
+  color-scheme: dark;
+  --stone: #0c1230;
+  --slab: #131b40;
+  --wash: #18214a;
+  --cut: #0a0f28;
+  --edge: #2a3564;
+  --edge-strong: #7e8bb8;
+  --chalk: #eef1fb;
+  --dust: #adb7d6;
+  --accent: #a3b5ff;
+  --accent-hover: #c3cfff;
+  --on-accent: #0c1230;
+  --gold: #f6c443;
+  --shine: #f6c443;
+  --rust: #ffa59b;
+  --veil: rgb(163 181 255 / 0.12);
+  --face-left: #fff;
+  --face-right: #a9b7ec;
+  --face-below: #6c80cf;
+  --lift: none;
 }
 :root {
   /* Lines of the chart: hunter, contract, victim. Told apart also by people who see fewer colours. */
-  --line-hunter: #3987e5;
-  --line-target: #d95926;
-  --line-victim: #199e70;
-}
-:root[data-look='light'] {
   --line-hunter: #2a78d6;
   --line-target: #eb6834;
   --line-victim: #1baf7a;
 }
+:root[data-look='dark'] {
+  --line-hunter: #3987e5;
+  --line-target: #d95926;
+  --line-victim: #199e70;
+}
 :root[data-contrast='strong'] {
-  --stone: #0b0e10;
-  --slab: #14191c;
-  --cut: #000;
-  --edge: #87959b;
-  --edge-strong: #c9d1d3;
-  --chalk: #fff;
-  --dust: #dfe5e6;
-  --gold: #ffd35c;
-  --rust: #ffbfae;
-}
-:root[data-look='light'][data-contrast='strong'] {
-  --stone: #fff;
-  --slab: #fff;
-  --cut: #f0f2ef;
-  --edge: #66747a;
-  --edge-strong: #2e383c;
+  --edge: #535e7d;
+  --edge-strong: #101b45;
   --chalk: #000;
-  --dust: #2b3437;
+  --dust: #26304f;
+  --accent: #1630a0;
   --gold: #6b4500;
-  --rust: #8a1f08;
+  --rust: #8a1a12;
+  --night: #000;
 }
-:root[data-contrast='strong'] .card,
-:root[data-contrast='strong'] .slab {
-  outline: 1px solid var(--edge);
+:root[data-look='dark'][data-contrast='strong'] {
+  --stone: #000;
+  --slab: #080c20;
+  --wash: #0d1330;
+  --cut: #000;
+  --edge: #8a96c0;
+  --edge-strong: #ccd4f0;
+  --chalk: #fff;
+  --dust: #dfe4f5;
+  --accent: #c3cfff;
+  --gold: #ffd35c;
+  --rust: #ffc4bc;
 }
 
 :root[data-text='large'] {
@@ -124,28 +136,26 @@ body {
 
 /* ---- Text ---- */
 
-/* The flared cut of the letters, like an inscription, is for headings only. */
 h1,
 h2,
 h3,
 .brand {
-  font-variation-settings: 'FLAR' 100;
   line-height: 1.15;
   margin: 0;
   text-wrap: balance;
 }
 h1 {
-  font-size: clamp(2.1rem, 1.5rem + 3vw, 3.5rem);
+  font-size: clamp(1.9rem, 1.5rem + 1.8vw, 2.75rem);
   font-weight: 650;
   letter-spacing: -0.02em;
   line-height: 1.05;
 }
 h2 {
-  font-size: 1.4rem;
+  font-size: 1.25rem;
   font-weight: 620;
 }
 h3 {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 620;
 }
 p,
@@ -157,8 +167,8 @@ pre {
   margin: 0;
 }
 a {
-  color: inherit;
-  text-decoration-color: var(--edge-strong);
+  color: var(--accent);
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   text-underline-offset: 0.2em;
 }
 a:hover {
@@ -172,13 +182,14 @@ code,
 pre {
   padding: 1rem;
   overflow-x: auto;
-  background: var(--cut);
+  background: var(--wash);
   border-radius: var(--round);
 }
 .lead {
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   color: var(--dust);
   max-width: 38rem;
+  text-wrap: pretty;
 }
 .muted {
   color: var(--dust);
@@ -243,20 +254,56 @@ main,
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 1rem;
-  padding-block: 1rem;
+  gap: 0 1rem;
+  padding-block: 0.5rem 0;
+  /* A line across the whole window. */
+  border-bottom: 1px solid;
+  border-image: conic-gradient(var(--edge) 0 0) 0 0 1 / 0 0 1px / 0 100vmax;
 }
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 1.45rem;
-  font-weight: 650;
+  padding-block: 0.6rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--chalk);
   text-decoration: none;
 }
 .mark {
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 1.9rem;
+  height: 1.9rem;
+}
+.mark {
+  fill: var(--chalk);
+}
+.emblem {
+  overflow: visible;
+}
+.side {
+  stroke: var(--stone);
+  stroke-width: 0.35;
+}
+.side.left {
+  fill: var(--face-left);
+}
+.side.right {
+  fill: var(--face-right);
+}
+.side.below {
+  fill: var(--face-below);
+}
+.core :nth-child(1) {
+  fill: #ffd766;
+}
+.core :nth-child(2) {
+  fill: #eeb02a;
+}
+.core :nth-child(3) {
+  fill: #f8c945;
+}
+.mark-core {
+  fill: #f6c443;
 }
 .testnet {
   font-size: 0.875rem;
@@ -269,7 +316,8 @@ main,
   width: 100%;
 }
 .top nav a {
-  padding-block: 0.6rem;
+  padding-block: 0.9rem;
+  font-size: 1rem;
   text-decoration: none;
   color: var(--dust);
   border-bottom: 2px solid transparent;
@@ -278,7 +326,8 @@ main,
   color: var(--chalk);
 }
 .top nav a[aria-current] {
-  color: var(--chalk);
+  color: var(--accent);
+  font-weight: 550;
   border-color: currentColor;
 }
 @media (min-width: 44rem) {
@@ -296,18 +345,24 @@ main:focus,
   outline: none;
 }
 .foot {
-  display: grid;
-  gap: 0.5rem;
-  padding-block: 1.5rem 2.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.5rem;
+  padding-block: 1rem 2rem;
   font-size: 0.9rem;
+  border-top: 1px solid;
+  border-image: conic-gradient(var(--edge) 0 0) 1 0 0 / 1px 0 0 / 0 100vmax;
   color: var(--dust);
 }
 .foot p {
-  max-width: 44rem;
+  flex: 1 1 24rem;
 }
 .foot strong {
-  color: var(--chalk);
-  font-weight: 600;
+  font-weight: 500;
+}
+.settings[open] {
+  flex-basis: 100%;
 }
 .skip {
   position: absolute;
@@ -316,8 +371,8 @@ main:focus,
   z-index: 1;
   padding: 0.6rem 1rem;
   font: inherit;
-  color: var(--stone);
-  background: var(--chalk);
+  color: var(--on-accent);
+  background: var(--accent);
   border: 0;
   border-radius: var(--round);
 }
@@ -332,7 +387,99 @@ main:focus,
 }
 .page-head {
   display: grid;
-  gap: 0.9rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+/* Every page begins with a night-blue band across the window. */
+#root {
+  overflow-x: clip; /* the band and the outline behind a title are wider than the content */
+}
+main:has(.page-head) {
+  padding-top: 0;
+}
+.page-head {
+  --stone: var(--night);
+  --chalk: #fff;
+  --dust: #c0c9e6;
+  --accent: #fff;
+  --accent-hover: #dfe5fa;
+  --on-accent: #101b45;
+  --gold: #f6c443;
+  --face-left: #fff;
+  --face-right: #c3cdf2;
+  --face-below: #8495d8;
+  position: relative;
+  isolation: isolate;
+  margin-block: -1px 0.5rem; /* covers the line under the header */
+  padding-block: clamp(2rem, 5vw, 3.25rem);
+  color: var(--chalk);
+  background: var(--night);
+  box-shadow: 0 0 0 100vmax var(--night);
+  clip-path: inset(0 -100vmax);
+}
+.ghost {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: -4rem;
+  width: 26rem;
+  translate: 0 -50%;
+  fill: rgb(255 255 255 / 0.035);
+  stroke: rgb(255 255 255 / 0.16);
+  stroke-width: 0.25;
+}
+.ghost polygon:last-child {
+  fill: rgb(246 196 67 / 0.1);
+  stroke: rgb(246 196 67 / 0.55);
+}
+@media (max-width: 34rem) {
+  .ghost {
+    right: -9rem;
+    opacity: 0.6;
+  }
+}
+/* The first screen: the stone itself, with light behind it. */
+.with-art {
+  gap: 1.25rem;
+  margin-bottom: 1rem;
+  padding-block: 2rem 2.5rem;
+}
+.with-art::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -100vmax;
+  background: radial-gradient(38rem circle at calc(100% - 100vmax - 12.5rem) 50%, rgb(51 80 200 / 0.8), rgb(51 80 200 / 0.3) 45%, transparent);
+}
+.with-art .side {
+  stroke: none; /* the sides differ enough here */
+}
+.with-art h1 {
+  font-size: clamp(2.8rem, 1.6rem + 5vw, 5.25rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+.with-art .emblem {
+  order: -1;
+  width: 9rem;
+}
+@media (min-width: 56rem) {
+  .with-art {
+    grid-template-columns: minmax(0, 1fr) 25rem;
+    column-gap: 3rem;
+    align-content: center;
+    min-height: 37rem;
+    padding-block: 3.5rem;
+  }
+  .with-art > * {
+    grid-column: 1;
+  }
+  .with-art .emblem {
+    grid-area: 1 / 2 / span 4;
+    align-self: center;
+    width: 100%;
+  }
 }
 .page > .button {
   justify-self: start;
@@ -341,11 +488,13 @@ main:focus,
 .card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
+  gap: 0.9rem;
   align-content: start;
-  padding: clamp(1rem, 3vw, 1.5rem);
+  padding: clamp(1rem, 3vw, 1.4rem);
   background: var(--slab);
+  border: 1px solid var(--edge);
   border-radius: var(--round);
+  box-shadow: var(--lift);
 }
 .card-head {
   display: flex;
@@ -377,11 +526,45 @@ summary {
   padding-block: 0.6rem;
   cursor: pointer;
 }
+.fold {
+  padding-block: 0;
+}
+.fold > details > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-inline: calc(-1 * clamp(1rem, 3vw, 1.4rem));
+  padding: 0.9rem clamp(1rem, 3vw, 1.4rem);
+  border-radius: var(--round);
+  list-style: none;
+}
+.fold > details > summary::-webkit-details-marker {
+  display: none;
+}
+.fold > details > summary::after {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: auto;
+  border: solid var(--dust);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.fold > details[open] > summary::after {
+  rotate: -135deg;
+}
+.fold > details > .stack {
+  padding-bottom: clamp(1rem, 3vw, 1.4rem);
+}
+.fold > details > .stack > .button {
+  justify-self: start;
+}
 
 /* ---- Focus ---- */
 
 :focus-visible {
-  outline: 3px solid var(--chalk);
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -395,15 +578,15 @@ summary {
   min-height: 2.75rem;
   padding: 0.5rem 1.2rem;
   font: 600 1rem/1.25 var(--sans);
-  color: var(--stone);
+  color: var(--on-accent);
   text-decoration: none;
-  background: var(--chalk);
-  border: 1px solid var(--chalk);
+  background: var(--accent);
+  border: 1px solid var(--accent);
   border-radius: var(--round);
   cursor: pointer;
 }
 .button:hover {
-  background: var(--chalk-hover);
+  background: var(--accent-hover);
 }
 .button:active {
   transform: translateY(1px);
@@ -411,10 +594,22 @@ summary {
 .button.quiet {
   color: var(--chalk);
   background: transparent;
-  border-color: var(--edge-strong);
+  border-color: color-mix(in srgb, var(--edge-strong) 45%, var(--edge));
 }
 .button.quiet:hover {
   background: var(--veil);
+}
+.button.star {
+  min-width: 2.75rem;
+  padding-inline: 0;
+  font-size: 1.25rem;
+  color: var(--dust);
+  border-color: transparent;
+}
+.button.star[aria-pressed='true'] {
+  color: var(--accent);
+  background: none;
+  border-color: transparent;
 }
 .button.big {
   min-height: 3.5rem;
@@ -471,7 +666,7 @@ input:is([type='radio'], [type='checkbox']) {
   width: 1.2rem;
   min-height: 0;
   height: 1.2rem;
-  accent-color: var(--chalk);
+  accent-color: var(--accent);
 }
 [aria-invalid] {
   border-color: var(--rust);
@@ -493,7 +688,7 @@ input:is([type='radio'], [type='checkbox']) {
   border-radius: var(--round);
 }
 .dialog::backdrop {
-  background: rgb(0 0 0 / 0.6);
+  background: rgb(16 27 69 / 0.5);
 }
 .dialog .stack > .button {
   justify-self: stretch;
@@ -506,14 +701,14 @@ input:is([type='radio'], [type='checkbox']) {
   grid-template-columns: minmax(0, 1fr);
   gap: 0.35rem;
   padding: 0.9rem 1.1rem;
-  background: var(--cut);
+  background: var(--wash);
   border-radius: var(--round);
 }
 .notice.error {
   box-shadow: inset 0 0 0 1px var(--rust);
 }
 .notice.done {
-  box-shadow: inset 0 0 0 1px var(--edge-strong);
+  box-shadow: inset 3px 0 var(--accent);
 }
 .notice-title {
   font-weight: 620;
@@ -635,7 +830,7 @@ input:is([type='radio'], [type='checkbox']) {
 }
 .slab {
   padding: 0.9rem clamp(0.9rem, 3vw, 1.5rem);
-  background: var(--slab);
+  background: var(--wash);
 }
 .slab.shifted {
   margin-left: var(--shift);
@@ -761,7 +956,7 @@ input:is([type='radio'], [type='checkbox']) {
 .crack-lower {
   position: absolute;
   inset: 0 var(--shift) 0 0;
-  background: var(--slab);
+  background: var(--wash);
 }
 .crack-lower {
   inset: 0 0 0 var(--shift);
@@ -772,14 +967,13 @@ input:is([type='radio'], [type='checkbox']) {
   width: calc(100% - var(--shift));
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 0 9px rgb(246 196 67 / 0.45));
 }
 .crack polygon {
-  fill: var(--gold);
+  fill: var(--shine);
 }
 .crack path {
   fill: none;
-  stroke: var(--gold);
+  stroke: var(--shine);
   stroke-width: 1.2;
   opacity: 0.8;
   vector-effect: non-scaling-stroke;
@@ -788,11 +982,10 @@ input:is([type='radio'], [type='checkbox']) {
   margin-left: var(--shift);
   width: calc(100% - var(--shift));
   padding: 0 clamp(0.9rem, 3vw, 1.5rem) 0.25rem;
-  background: var(--slab);
+  background: var(--wash);
   color: var(--gold);
   font-size: 1.4rem;
   font-weight: 650;
-  font-variation-settings: 'FLAR' 100;
   line-height: 1.2;
 }
 
@@ -803,8 +996,9 @@ input:is([type='radio'], [type='checkbox']) {
 }
 .record-views .button[aria-pressed='true'],
 .button.quiet[aria-pressed='true'] {
+  color: var(--accent);
   background: var(--veil);
-  border-color: var(--chalk);
+  border-color: var(--accent);
 }
 .table-box {
   position: relative; /* keeps hidden text of a wide table inside */
@@ -833,7 +1027,7 @@ tbody th {
 /* ---- Tools ---- */
 
 .file-button:has(:focus-visible) {
-  outline: 3px solid var(--chalk);
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 .file-button:has(:disabled) {
@@ -908,7 +1102,11 @@ tbody th {
 }
 .help-words {
   display: grid;
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0.9rem 2rem;
+}
+.help-words.one {
+  grid-template-columns: minmax(0, 1fr);
 }
 .help-words dt {
   font-weight: 620;
@@ -925,12 +1123,12 @@ tbody th {
 kbd {
   padding: 0.1rem 0.45rem;
   font: 0.9em var(--mono);
-  background: var(--cut);
+  background: var(--wash);
   border: 1px solid var(--edge);
   border-radius: var(--round);
 }
 .jump {
-  padding: 0.6rem 0;
+  padding: 0.9rem 0;
   font: inherit;
   color: var(--dust);
   background: none;
@@ -943,7 +1141,7 @@ kbd {
 .offline {
   padding: 0.75rem clamp(1rem, 4vw, 2rem);
   text-align: center;
-  background: var(--cut);
+  background: var(--wash);
   box-shadow: inset 0 0 0 1px var(--rust);
 }
 
@@ -954,6 +1152,7 @@ kbd {
   gap: 0.5rem;
   padding: clamp(0.9rem, 3vw, 1.5rem);
   background: var(--slab);
+  border: 1px solid var(--edge);
   border-radius: var(--round);
 }
 .chart svg {
@@ -1045,7 +1244,7 @@ kbd {
   justify-content: center;
   gap: 0.5rem 1rem;
   padding: 0.6rem clamp(1rem, 4vw, 2rem);
-  background: var(--cut);
+  background: var(--wash);
 }
 .watch-news ul {
   padding: 0;
@@ -1074,7 +1273,7 @@ kbd {
 }
 .network-bar {
   height: 0.9rem;
-  background: var(--line-hunter);
+  background: var(--accent);
   border-radius: 0 var(--round) var(--round) 0;
 }
 
@@ -1084,10 +1283,20 @@ kbd {
     --stone: #fff;
     --slab: #fff;
     --cut: #fff;
+    --wash: #fff;
+    --night: #fff;
+    --chalk: #000;
+    --accent: #000;
+    --edge: #bbb;
+    --dust: #333;
+    --gold: #855700;
+  }
+  .page-head {
     --chalk: #000;
     --dust: #333;
     --gold: #855700;
   }
+  .ghost,
   .top nav,
   .foot,
   .button,
@@ -1105,7 +1314,7 @@ kbd {
   }
 }
 
-/* The record plays back: step by step, then the stone gives way. */
+/* The record plays back: step by step, then the record gives way. */
 @media (prefers-reduced-motion: no-preference) {
   .play {
     --beat: 0.55s;
@@ -1158,4 +1367,28 @@ kbd {
   animation-delay: 0s !important;
   animation-iteration-count: 1 !important;
   transition: none !important;
+}
+
+/* The open stone breathes a little. */
+@media (prefers-reduced-motion: no-preference) {
+  .with-art .emblem.open :is(.side, .core) {
+    animation: drift 5s 0.8s ease-in-out infinite alternate;
+  }
+  .emblem .left {
+    --drift: -0.9px, -0.5px;
+  }
+  .emblem .right {
+    --drift: 0.9px, -0.5px;
+  }
+  .emblem .below {
+    --drift: 0, 1px;
+  }
+  .emblem .core {
+    --drift: 0, -0.4px;
+  }
+  @keyframes drift {
+    to {
+      transform: translate(var(--drift));
+    }
+  }
 }

@@ -12,12 +12,12 @@ export function badge({ id, status, offer }: Bounty): string {
   const right = `${units(offer.reward)} test ${tokenSymbol(offer.token)}, ${status.toLowerCase()}`
   const width = (text: string) => Math.ceil(text.length * 6.7) + 16
   const [a, b] = [width(left), width(right)]
-  const [fill, ink] = status === 'Broken' ? ['#f6c443', '#262d31'] : ['#eef0ec', '#262d31']
+  const [fill, ink] = status === 'Broken' ? ['#f6c443', '#101b45'] : ['#eef1fb', '#101b45']
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${a + b}" height="22" role="img" aria-label="${escape(`${left}: ${right}`)}">
   <rect width="${a + b}" height="22" rx="4" fill="${fill}"/>
-  <path d="M4 0h${a - 4}v22H4a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4z" fill="#262d31"/>
+  <path d="M4 0h${a - 4}v22H4a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4z" fill="#101b45"/>
   <g font-family="Verdana,Geneva,sans-serif" font-size="11">
-    <text x="8" y="15" fill="#eef0ec" textLength="${a - 16}">${escape(left)}</text>
+    <text x="8" y="15" fill="#eef1fb" textLength="${a - 16}">${escape(left)}</text>
     <text x="${a + 8}" y="15" fill="${ink}" textLength="${b - 16}">${escape(right)}</text>
   </g>
 </svg>

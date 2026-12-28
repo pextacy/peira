@@ -87,7 +87,7 @@ const nameOf = (hash: string) => Object.entries(deployment.wasm).find(([, known]
 /** Code that is on testnet already. */
 export async function codeFromChain(hash: string): Promise<Code> {
   const bytes = await getWasm(hash)
-  if (!bytes) throw new PeiraError('There is no code with this hash on testnet.')
+  if (!bytes) throw new PeiraError('There is no code with this hash on the network.')
   return { nr: ++files, name: `${nameOf(hash)}.wasm`, bytes, spec: readSpec(bytes) }
 }
 
@@ -295,11 +295,11 @@ async function failingStep(account: Account, offer: Offer): Promise<number> {
  */
 export async function tryOpening(account: Account, form: Form, say: (text: string) => void): Promise<{ offer: Offer; fee: bigint }> {
   const payer = throwaway('sponsor')
-  say('Getting test money for a throwaway account')
+  say('Funding a throwaway account')
   await fund(payer.address)
 
   async function upload(code: Code): Promise<string> {
-    say(`Putting ${code.name} on testnet`)
+    say(`Putting ${code.name} on the network`)
     const { hash } = await uploadWasm(payer, code.bytes)
     // The server that simulates can be a moment behind.
     for (let i = 0; i < 20 && !(await getWasm(hash)); i++) await new Promise((done) => setTimeout(done, 700))

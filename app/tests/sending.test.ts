@@ -50,7 +50,7 @@ test("an expired transaction is explained", async () => {
   });
   const approval = new xdr.SorobanAuthorizationEntry({ credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(), rootInvocation: call });
   simulated = () => ({ ...works(), result: { auth: [approval], retval: xdr.ScVal.scvVoid() } });
-  await assert.rejects(seal(me, 1, HASH), /expired before it reached testnet/);
+  await assert.rejects(seal(me, 1, HASH), /expired before it reached the network/);
 });
 
 test("an upload may cost up to 25 XLM", async () => {

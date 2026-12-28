@@ -21,3 +21,114 @@
 .home-changed .same {
   color: var(--dust);
 }
+
+/* The mark breaks from step to step. */
+.home-how {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1.5rem 2rem;
+  padding: 0;
+  list-style: none;
+}
+.home-how li {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+}
+.home-how li:not(:last-child) {
+  position: relative;
+}
+.home-how .emblem {
+  width: 5.5rem;
+  margin-bottom: 0.6rem;
+}
+@media (min-width: 62rem) {
+  /* One stone after the other. */
+  .home-how li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 2.75rem;
+    left: 6.75rem;
+    right: -0.75rem;
+    border-top: 2px dotted var(--edge-strong);
+    opacity: 0.6;
+  }
+}
+.home-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 1rem;
+  padding-block: 1.25rem;
+  border-block: 2px solid var(--chalk);
+}
+.home-numbers dt {
+  font-size: 0.9rem;
+  color: var(--dust);
+}
+.home-numbers dd {
+  font-size: clamp(1.6rem, 1.2rem + 1.8vw, 2.6rem);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.home-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+}
+.home-coins {
+  font-size: 0.95rem;
+}
+.home-coins :is(th, td) {
+  padding-right: 0.4rem;
+}
+.home-coins tr:last-child > * {
+  border-bottom: 0;
+}
+.home-lists .tools-list li {
+  flex-wrap: nowrap;
+}
+.home-lists .tools-list .reward {
+  flex: none;
+  max-width: 50%;
+}
+@media (max-width: 34rem) {
+  .home-how li {
+    grid-template-columns: 3rem minmax(0, 1fr);
+    column-gap: 1rem;
+  }
+  .home-how .emblem {
+    grid-row: span 2;
+    width: 3rem;
+  }
+  .home-numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-coins {
+    font-size: 0.85rem;
+  }
+}
+
+.home-ways .card {
+  --stone: var(--night);
+  --chalk: #fff;
+  --dust: #c0c9e6;
+  --edge: #5a6aa8;
+  --edge-strong: #c0c9e6;
+  --veil: rgb(255 255 255 / 0.1);
+  --accent: #fff;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  color: var(--chalk);
+  background: var(--night);
+  border-color: var(--night);
+}
+.home-ways .card + .card {
+  background: #2447d8;
+  border-color: #2447d8;
+  --dust: #e3e9ff;
+  --edge: #a3b5ff;
+}
+.home-ways h2 {
+  font-size: 1.5rem;
+}

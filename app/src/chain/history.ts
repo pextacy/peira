@@ -152,7 +152,7 @@ async function revealed(id: number, trial: Trial, strikeTx: string): Promise<{ f
 export async function checkSeal(id: number, trial: Trial, strikeTx: string): Promise<SealCheck> {
   const { fingerprint, ledger } = await revealed(id, trial, strikeTx);
   const sealedIn = await getSeal(id, trial.hunter, fingerprint);
-  if (sealedIn === null) throw new PeiraError("The seal isn't on testnet any more. The network archives seals after about 90 days.");
+  if (sealedIn === null) throw new PeiraError("The seal isn't on the network any more. The network archives seals after about 90 days.");
   return { fingerprint, sealedIn, struckIn: ledger };
 }
 

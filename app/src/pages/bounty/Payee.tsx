@@ -83,7 +83,7 @@ export function Payee({
             </Button>
           )}
         </div>
-        <p className="small muted">A throwaway account is made in this browser and needs no wallet. Either way it is test money.</p>
+        <p className="small muted">A throwaway account is made in this browser and needs no wallet.</p>
         <Failed title={wallet ? 'No other wallet connected' : 'No wallet connected'} failure={failed?.at === 'connect' ? failed : null} />
       </div>
     )
@@ -110,13 +110,13 @@ export function Payee({
       {account.kind === 'throwaway' && <p className="small muted">{THROWAWAY_WARNING}</p>}
 
       {state === 'checking' && (
-        <Spinner label={account.kind === 'throwaway' ? 'Getting the account ready with test XLM' : 'Checking the account'} />
+        <Spinner label={account.kind === 'throwaway' ? 'Getting the account ready with XLM' : 'Checking the account'} />
       )}
       {state === 'no account' && (
-        <Notice title="This account isn’t on testnet yet">
-          <p>It needs a little test XLM first, also for the network fees. That is free.</p>
+        <Notice title="This account isn’t on the network yet">
+          <p>It needs a little XLM first, also for the network fees. That is free.</p>
           <Button quiet busy={busy === 'fund'} onClick={() => fix('fund', () => fund(account.address))}>
-            Get test XLM
+            Get XLM
           </Button>
         </Notice>
       )}
@@ -124,7 +124,7 @@ export function Payee({
         <Notice title={`This account can’t hold ${tokenSymbol(token)} yet`}>
           <p>On Stellar an account has to allow a token before it can receive it. This is called a trustline, and it is one transaction.</p>
           <Button quiet busy={busy === 'trust'} onClick={() => fix('trust', () => trustUsdc(account))}>
-            Allow test USDC
+            Allow USDC
           </Button>
         </Notice>
       )}

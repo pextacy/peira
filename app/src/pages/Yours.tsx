@@ -4,7 +4,7 @@ import {
   THROWAWAY_WARNING, TOKENS, tokenSymbol, type Trial, unlockText, writeBackup,
 } from '../chain'
 import { to } from '../router'
-import { AddressLink, Button, Card, CopyButton, date, Facts, Field, FileButton, Notice, Page, Reward, saveFile, Spinner, StatusTag, units } from '../ui'
+import { AddressLink, Button, Card, CopyButton, date, Facts, Field, FileButton, Fold, Notice, Page, Reward, saveFile, Spinner, StatusTag, units } from '../ui'
 import { myHunters, rememberHunter } from './bounty/memory'
 import { readSmall } from './shared/AttackTools'
 import { allBounties, forgetBounties } from './shared/everything'
@@ -55,7 +55,7 @@ export default function Yours() {
         <div className="stack">
           <Waiting all={value?.all} />
           <Card title="Bounties you opened">
-            <Lines value={value && value.opened} busy={busy} empty="None with these accounts.">
+            <Lines value={value && value.opened} busy={busy} empty={<>None with these accounts. <a href={to.open}>Open a bounty</a>, for example with one of the practice contracts.</>}>
               {(bounty) => (
                 <>
                   <StatusTag status={bounty.status} leaving={bounty.leavesAt > 0} />
@@ -73,24 +73,13 @@ export default function Yours() {
               Try again
             </Button>
           </Failed>
-          <Send wallet={wallet} />
-          <Names />
-          <Device working={working} />
-        </div>
-        <div className="stack">
-          <Card title="Throwaway accounts">
-            <Money key={`sponsor ${ended}`} role="sponsor" />
-            <Money key={`hunter ${ended}`} role="hunter" />
-            <p className="small muted">{THROWAWAY_WARNING}</p>
-          </Card>
-          <BackupCard working={working} />
           <Card title="Your wallet">
             {wallet ? (
               <p>
                 Connected: <AddressLink address={wallet.address} />
               </p>
             ) : (
-              <p className="muted">None connected. You need one only for your own testnet account.</p>
+              <p className="muted">None connected. You need one only for your own account.</p>
             )}
             {wallet && <Deeds address={wallet.address} who="wallet" />}
             <div className="row">
@@ -105,6 +94,17 @@ export default function Yours() {
             </div>
             <Failed title="No wallet connected" failure={connecting.failed} />
           </Card>
+          <Send wallet={wallet} />
+          <Names />
+          <Device working={working} />
+        </div>
+        <div className="stack">
+          <Card title="Throwaway accounts">
+            <Money key={`sponsor ${ended}`} role="sponsor" />
+            <Money key={`hunter ${ended}`} role="hunter" />
+            <p className="small muted">{THROWAWAY_WARNING}</p>
+          </Card>
+          <BackupCard working={working} />
         </div>
       </div>
       <WalletPicker />
@@ -112,7 +112,7 @@ export default function Yours() {
   )
 }
 
-function Lines({ value, busy, empty, children }: { value?: Bounty[]; busy: boolean; empty: string; children: (bounty: Bounty) => ReactNode }) {
+function Lines({ value, busy, empty, children }: { value?: Bounty[]; busy: boolean; empty: ReactNode; children: (bounty: Bounty) => ReactNode }) {
   if (!value) return busy ? <Spinner label="Looking through the bounties" /> : <p className="muted">Couldn’t be read.</p>
   if (value.length === 0) return <p className="muted">{empty}</p>
   return (
@@ -136,7 +136,7 @@ function Won({ value, busy }: { value?: { won: Bounty[]; trials: Map<number, Tri
   })
   return (
     <>
-      <Lines value={value?.won} busy={busy} empty="None with these accounts yet.">
+      <Lines value={value?.won} busy={busy} empty={<>None with these accounts yet. <a href={to.home}>Break the vault</a> in half a minute, or <a href={to.levels}>find a bug yourself</a>.</>}>
         {({ id }) => <a href={to.trial(id)}>See the trial</a>}
       </Lines>
       {sums.length > 0 && (
@@ -202,7 +202,7 @@ function Watching({ all, busy }: { all?: Bounty[]; busy: boolean }) {
   if (list.length === 0) return null
   return (
     <Card title="Bounties you watch">
-      <Lines value={all?.filter(({ id }) => list.includes(id))} busy={busy} empty="They aren’t on testnet any more.">
+      <Lines value={all?.filter(({ id }) => list.includes(id))} busy={busy} empty="They aren’t on the network any more.">
         {({ status, leavesAt }) => <StatusTag status={status} leaving={leavesAt > 0} />}
       </Lines>
     </Card>
@@ -225,7 +225,7 @@ function Money({ role }: { role: 'sponsor' | 'hunter' }) {
       {value && (
         <Facts
           items={[
-            ['XLM', xlm == null ? 'Not on testnet yet' : units(xlm)],
+            ['XLM', xlm == null ? 'Not on the network yet' : units(xlm)],
             ['USDC', usdc == null ? 'Can’t hold it yet' : units(usdc)],
           ]}
         />
@@ -246,11 +246,11 @@ function Money({ role }: { role: 'sponsor' | 'hunter' }) {
             })
           }
         >
-          Get 10,000 test XLM
+          Get 10,000 XLM
         </Button>
       )}
       <Deeds address={address} who={role} />
-      <Failed title="No test money yet" failure={failed} />
+      <Failed title="No money yet" failure={failed} />
     </div>
   )
 }
@@ -282,12 +282,12 @@ function BackupCard({ working }: { working: boolean }) {
   const { busy, failed, run } = useAction()
 
   return (
-    <Card title="Keep them, or start afresh">
+    <Fold title="Keep them, or start afresh">
       <p>
         A backup holds both accounts and your sealed attacks. With it you can take a reward back or strike after this tab is
         closed.
       </p>
-      <p className="small muted">It holds secret keys and attacks that nobody has seen yet. Don’t pass it on, and use these accounts for test money only.</p>
+      <p className="small muted">It holds secret keys and attacks that nobody has seen yet. Don’t pass it on, and never send real money to these accounts.</p>
       <Field label="Password for the backup" hint="If you leave it empty, everybody who has the file can use it. Nobody can bring a forgotten password back.">
         {(p) => <input {...p} type="password" value={password} autoComplete="new-password" onChange={(e) => setPassword(e.target.value)} />}
       </Field>
@@ -377,6 +377,6 @@ function BackupCard({ working }: { working: boolean }) {
           </div>
         </Notice>
       )}
-    </Card>
+    </Fold>
   )
 }

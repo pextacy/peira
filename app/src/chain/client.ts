@@ -265,7 +265,7 @@ async function send(
     if (attempt) await sleep(500 + Math.random() * 4500); // so that two colliding visitors drift apart
     const source = await server.getAccount(account.address).catch(async (error: unknown) => {
       if (await accountExists(account.address)) throw error;
-      throw new PeiraError("This account doesn't exist on testnet yet. It needs some test XLM first.");
+      throw new PeiraError("This account doesn't exist on the network yet. It needs some XLM first.");
     });
     const plain = build(source, operation);
 
@@ -296,7 +296,7 @@ async function send(
     return { tx: hashHex, ledger: result.ledger, value: result.value };
   }
   throw new PeiraError(
-    failed ? "The transaction failed several times, probably because testnet is busy. Try again." : "Testnet didn't accept the transaction. Try again in a moment.",
+    failed ? "The transaction failed several times, probably because the network is busy. Try again." : "The network didn't accept the transaction. Try again in a moment.",
     { tx: failed },
   );
 }
@@ -331,10 +331,10 @@ async function submit(tx: Signed, hashHex: string): Promise<Outcome> {
     if (reason === "txBadSeq" || reason === "txInsufficientFee") return { status: "retry" };
     if (reason === "txInsufficientBalance") throw new PeiraError("This account doesn't have enough XLM for the network fee.");
     if (reason === "txTooLate") {
-      throw new PeiraError("The transaction expired before it reached testnet. Sign within five minutes, and check that your computer's clock is right. Then try again.", { detail: reason });
+      throw new PeiraError("The transaction expired before it reached the network. Sign within five minutes, and check that your computer's clock is right. Then try again.", { detail: reason });
     }
     if (reason === "txBadAuth") throw wrongSigner(reason);
-    throw new PeiraError("Testnet refused the transaction.", { detail: reason });
+    throw new PeiraError("The network refused the transaction.", { detail: reason });
   }
   let unanswered = 0;
   for (let i = 0; i < 120 && unanswered < 10; i++) {
@@ -350,7 +350,7 @@ async function submit(tx: Signed, hashHex: string): Promise<Outcome> {
 }
 
 const unconfirmed = (tx: string) =>
-  new PeiraError("The transaction was sent, but testnet hasn't confirmed it yet. Check your connection.", { tx, pending: true });
+  new PeiraError("The transaction was sent, but the network hasn't confirmed it yet. Check your connection.", { tx, pending: true });
 
 /** Sends an operation that calls no contract, for example a trustline. */
 export async function sendClassic(account: Account, operation: xdr.Operation): Promise<Sent> {
@@ -360,7 +360,7 @@ export async function sendClassic(account: Account, operation: xdr.Operation): P
   if (encode.toHex(signed.hash()) !== hashHex) throw changedByWallet();
   await checkSigner(account, signed);
   const result = await submit(signed, hashHex);
-  if (result.status !== "done") throw new PeiraError("Testnet didn't accept the transaction. Try again in a moment.");
+  if (result.status !== "done") throw new PeiraError("The network didn't accept the transaction. Try again in a moment.");
   return { tx: hashHex, ledger: result.ledger, value: undefined };
 }
 

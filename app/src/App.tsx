@@ -85,16 +85,9 @@ export default function App() {
       </main>
 
       <footer className="foot">
-        <p>
-          <strong>Never post a contract that already holds real money.</strong> An attack is public the moment it is
-          sent. Peira runs on the Stellar test network, and nothing here has real value.
-        </p>
-        <p>
-          An unbroken contract isn’t proven safe. It only means nobody has broken that rule here.
-        </p>
-        <p>
-          <span lang="grc">πεῖρα</span>: ancient Greek for a trial, an attempt. <a href={to.network}>Is testnet working?</a>
-        </p>
+        {/* The first screen says it beside its button. */}
+        <p>{route.page !== 'home' && <strong>Never post a contract that already holds real money. Every attack is public.</strong>}</p>
+        <a href={to.network}>Is the network working?</a>
         <SettingsBar onKeys={() => shell.setShown('keys')} />
       </footer>
       <Windows {...shell} />

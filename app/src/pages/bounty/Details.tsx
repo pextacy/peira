@@ -98,9 +98,6 @@ export function FactsCard({ bounty, strikeTx }: { bounty: Bounty; strikeTx?: str
       <div>
         <NameAddress address={offer.sponsor} who="sponsor" />
       </div>
-      <p className="small muted">
-        An attempt is an attack that somebody sealed. Rehearsals aren’t recorded, so nobody can count them.
-      </p>
       {status === 'Open' && (
         <p className="small muted">
           The sponsor can take the reward back a day after announcing it, or without notice by breaking the rule before you
@@ -177,7 +174,6 @@ function History({ bounty, strikeTx }: { bounty: Bounty; strikeTx?: string }) {
   if (status === 'Withdrawn') items.push(['Withdrawn', link(txs.withdraw)])
   return (
     <>
-      <h3>Transactions</h3>
       <Facts items={items} />
       {txs.unanswered && lacks && (
         <div>
@@ -210,7 +206,6 @@ function Age({ id, open, running }: { id: number; open: string | null; running: 
   if (items.length === 0) return null
   return (
     <>
-      <h3>Time</h3>
       <Facts items={items} />
     </>
   )

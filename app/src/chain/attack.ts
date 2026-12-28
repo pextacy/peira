@@ -93,7 +93,7 @@ async function expectToWork({ id, hunter, steps }: SealedAttack) {
   const { offer } = await getBounty(id);
   const [balance, rehearsal] = await Promise.all([balanceOf(hunter, offer.token), rehearse(id, steps)]);
   if (balance === null) {
-    throw new PeiraError("Not sealed: this account can't receive the reward yet. It needs test XLM, and for USDC a trustline.", { code: ArenaError.CannotPay });
+    throw new PeiraError("Not sealed: this account can't receive the reward yet. It needs XLM, and for USDC a trustline.", { code: ArenaError.CannotPay });
   }
   if (rehearsal.failedStep !== null) {
     throw new PeiraError(`Not sealed: step ${rehearsal.failedStep + 1} fails.`, { code: ArenaError.StepFailed });

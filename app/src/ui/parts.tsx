@@ -1,3 +1,4 @@
+import { Ghost } from './emblem'
 import { useEffect, useId, useRef, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { addressUrl, txUrl } from '../chain/config'
 import { useKept } from '../pages/shared/kept'
@@ -9,12 +10,14 @@ const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).j
 // ---- Page ----
 
 /** Every page starts with this: one h1, one short lead, then the content. */
-export function Page({ title, lead, children }: { title: ReactNode; lead?: ReactNode; children?: ReactNode }) {
+export function Page({ title, lead, art, begin, children }: { title: ReactNode; lead?: ReactNode; /** Only the first screen: a picture beside the title, and what stands below the lead. */ art?: ReactNode; begin?: ReactNode; children?: ReactNode }) {
   return (
     <div className="page">
-      <div className="page-head">
+      <div className={cx('page-head', art !== undefined && 'with-art')}>
         <h1>{title}</h1>
         {lead && <p className="lead">{lead}</p>}
+        {begin}
+        {art ?? <Ghost />}
       </div>
       {children}
     </div>
@@ -31,6 +34,21 @@ export function Card({ title, aside, children }: { title?: ReactNode; aside?: Re
         </div>
       )}
       {children}
+    </section>
+  )
+}
+
+/** A card that begins closed: for what only some visitors need. `count` stands beside its title. */
+export function Fold({ title, count, open, children }: { title: string; count?: number; open?: boolean; children: ReactNode }) {
+  return (
+    <section className="card fold">
+      <details open={open}>
+        <summary>
+          <h2>{title}</h2>
+          {count !== undefined && <span className="muted">{count}</span>}
+        </summary>
+        <div className="stack">{children}</div>
+      </details>
     </section>
   )
 }
@@ -273,14 +291,4 @@ export function Balance({ who, amount, before }: { who: ReactNode; amount: bigin
 export function StatusTag({ status, leaving }: { status: 'Open' | 'Broken' | 'Withdrawn'; leaving?: boolean }) {
   const text = status === 'Open' && leaving ? 'Open, leaving soon' : status
   return <span className={`tag ${status.toLowerCase()}`}>{text}</span>
-}
-
-/** The stone with a crack. */
-export function Mark() {
-  return (
-    <svg className="mark" viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M5 4 26 3l3 11-1 14-22 1-3-13z" fill="currentColor" opacity=".22" />
-      <path d="M3 16l7-3 4 5 6-6 4 4 5-2" fill="none" stroke="var(--gold)" strokeWidth="2.5" strokeLinejoin="round" />
-    </svg>
-  )
 }

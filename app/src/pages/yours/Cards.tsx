@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { type Account, canKeep, type Deed, isAccount, lastDeeds, parseAmount, PeiraError, removeFromDevice, sendXlm, throwaway } from '../../chain'
 import { to } from '../../router'
-import { addressNames, AddressLink, ago, Button, Card, date, Field, FileButton, Notice, saveFile, Spinner, TxLink } from '../../ui'
+import { addressNames, AddressLink, ago, Button, date, Field, Fold, FileButton, Notice, saveFile, Spinner, TxLink } from '../../ui'
 import { readSmall } from '../shared/AttackTools'
 import { Failed, failure, useAction } from '../shared/failure'
 import { useKept } from '../shared/kept'
@@ -72,7 +72,7 @@ export function Send({ wallet }: { wallet: Account | null }) {
   const amount = parseAmount(text)
   const address = target.trim()
   return (
-    <Card title="Send test XLM">
+    <Fold title="Send XLM" open={busy || Boolean(tx ?? failed)}>
       <p className="small muted">For example from a throwaway account to your wallet, or to somebody who needs some to begin.</p>
       <form
         className="stack"
@@ -114,8 +114,8 @@ export function Send({ wallet }: { wallet: Account | null }) {
           <TxLink hash={tx} />
         </Notice>
       )}
-      <Failed title={failed?.tx ? 'Testnet didn’t confirm it. Look it up before you send again' : 'Nothing was sent'} failure={failed} />
-    </Card>
+      <Failed title={failed?.tx ? 'The network didn’t confirm it. Look it up before you send again' : 'Nothing was sent'} failure={failed} />
+    </Fold>
   )
 }
 
@@ -125,7 +125,7 @@ export function Names() {
   const [name, setName] = useState('')
   const fine = /^[GC][A-Z2-7]{55}$/.test(address.trim())
   return (
-    <Card title="Names for addresses">
+    <Fold title="Names for addresses">
       <p className="small muted">Peira then shows the name instead of the address, everywhere. Only you see it.</p>
       {Object.keys(all).length > 0 && (
         <ul className="tools-list">
@@ -159,7 +159,7 @@ export function Names() {
           </Button>
         </div>
       </form>
-    </Card>
+    </Fold>
   )
 }
 
@@ -177,7 +177,7 @@ export function Device({ working }: { working: boolean }) {
       window.location.reload()
     })
   return (
-    <Card title="Kept on this device">
+    <Fold title="Kept on this device">
       <p>{here.length ? `${here.join(', ')}.` : 'Nothing yet.'}</p>
       <p className="small muted">Your accounts and sealed attacks aren’t part of this. They belong to the tab, and to their own backup.</p>
       <div className="row">
@@ -228,6 +228,6 @@ export function Device({ working }: { working: boolean }) {
           </div>
         </Notice>
       )}
-    </Card>
+    </Fold>
   )
 }

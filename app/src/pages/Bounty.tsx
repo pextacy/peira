@@ -4,7 +4,7 @@ import { to } from '../router'
 import { Button, ButtonLink, date, Notice, Page, Spinner, units } from '../ui'
 import { ClosedCard, ClosedNow, PaidCard } from './bounty/Closed'
 import { FactsCard, RuleCard, SceneCard } from './bounty/Details'
-import { BySponsor, Leaving, Moves, Notes, PassOn, SameCode, TermsCard } from './bounty/Extras'
+import { BySponsor, Leaving, Moves, Notes, PassOn, SameCode } from './bounty/Extras'
 import { Hunt, type Paid } from './bounty/Hunt'
 import { Sponsor } from './bounty/Sponsor'
 import { Failed } from './shared/failure'
@@ -29,7 +29,7 @@ export default function Bounty({ id }: { id: number }) {
     const missing = failed?.code === ArenaError.NotFound
     return (
       <Page title={`Bounty ${id}`}>
-        {!failed && <Spinner label="Reading the bounty from testnet" />}
+        {!failed && <Spinner label="Reading the bounty from the network" />}
         {missing && (
           <Notice title="There is no bounty with this number">
             <p>It may not have been opened yet.</p>
@@ -97,14 +97,14 @@ export default function Bounty({ id }: { id: number }) {
               }}
             />
           )}
+          {!open && <SameCode bounty={bounty} />}
         </div>
         <div className="stack">
           <FactsCard bounty={shown} strikeTx={paid?.strikeTx} />
           {open && <Sponsor bounty={bounty} now={now} onChange={load} />}
-          <SameCode bounty={bounty} />
+          {open && <SameCode bounty={bounty} />}
           <BySponsor bounty={bounty} />
           <PassOn bounty={shown} />
-          <TermsCard bounty={bounty} />
           <Notes id={id} />
         </div>
       </div>
