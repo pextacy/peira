@@ -89,7 +89,7 @@ There are three kinds of rule: *no profit*, *solvent* (the contract holds at lea
 
 ## What is unfinished
 - The voice in the film is synthetic, made with [Kokoro](https://github.com/thewh1teagle/kokoro-onnx).
-- Wallets were tried with a stand-in for a browser extension, not with a real one.
+- Freighter, now called Varial, is the only real wallet we have tried. It [opened a bounty of 1 XLM](https://stellar.expert/explorer/testnet/tx/0b668a4d13005beed44f5d6b69488bc1ab6f95f4ed49b344d1a4f8b5d9bd4478). We have not tried paying in USDC or taking a reward back with it.
 - No outside developer has tried Peira yet, so whether teams want it is still an open question.
 - The automated browser tests cover the first screen with a real payout, a level, the board, a trial, the phone layout, and a bounty from the opening to the payout. The automated tests run only in Chromium, not in Safari or Firefox.
 - `npm audit` lists 14 low findings. All come from one package, `elliptic`, which the wallet library installs and which has no fixed version. We checked the source maps of a build: `elliptic` is not in the app.

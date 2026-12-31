@@ -25,7 +25,7 @@
 
 A reward taken back after a day of notice: https://stellar.expert/explorer/testnet/tx/0598e69a04786f34ce410698a91386f0cc3001682f1b86e26340d4c77abbaae7
 
-**What is unfinished.** Testnet only, no outside audit. A failed strike shows the attack, and a hostile contract can cause that on purpose. Real wallets have not been tried. The README has the full list.
+**What is unfinished.** Testnet only, no outside audit. A failed strike shows the attack, and a hostile contract can cause that on purpose. Freighter (now called Varial) is the only real wallet we have tried: it [opened a bounty of 1 XLM](https://stellar.expert/explorer/testnet/tx/0b668a4d13005beed44f5d6b69488bc1ab6f95f4ed49b344d1a4f8b5d9bd4478). The README has the full list.
 
 **Live app:** https://pextacy.github.io/peira/
 
